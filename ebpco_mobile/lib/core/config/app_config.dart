@@ -15,9 +15,13 @@
 class AppConfig {
   AppConfig._();
 
+  /// The GENERIC eBPCO API (gen-eBPCOBackend, /opt/gen-ebpco on
+  /// LGUIDS-SHARED-LINODE). Never https://139-162-51-165.sslip.io or
+  /// api.castilla-ebpco.online: those are the single-LGU eBPCO's API, with
+  /// that LGU's real records. Until 2026-12-01 this default pointed there.
   static const String apiBaseUrl = String.fromEnvironment(
     'EBPCO_API_BASE_URL',
-    defaultValue: 'https://139-162-51-165.sslip.io',
+    defaultValue: 'https://gen-ebpco.139-162-51-165.sslip.io',
   );
 
   /// The citizen web portal — the server's own `USER_PORTAL_BASE_URL`. A

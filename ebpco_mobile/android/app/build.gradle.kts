@@ -17,11 +17,14 @@ android {
     }
 
     defaultConfig {
-        // The ID registered for eBPCO Mobile in the castilla-ebpco Firebase
-        // project — the Municipality's own domain (castillasorsogon.gov.ph)
-        // reversed. It must match Firebase or push registration fails, and it
-        // is permanent once the app is on the Play Store.
-        applicationId = "ph.gov.castillasorsogon.ebpco"
+        // The GENERIC eBPCO app's own ID: lguids.com.ph reversed. Never
+        // "ph.gov.castillasorsogon.ebpco" — that is the single-LGU eBPCO
+        // Castilla app's ID: a build carrying it installs OVER that app on a
+        // phone, and an upload with it updates that app's Play Store listing.
+        // Until 2026-12-01 this was that ID. It is permanent once the app is
+        // on the Play Store, and a Firebase project for push must register
+        // this same ID (see firebase_options.dart).
+        applicationId = "ph.com.lguids.ebpco"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

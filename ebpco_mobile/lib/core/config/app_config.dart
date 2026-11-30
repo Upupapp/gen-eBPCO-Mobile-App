@@ -27,8 +27,14 @@ class AppConfig {
   /// The citizen web portal — the server's own `USER_PORTAL_BASE_URL`. A
   /// permit's QR code points at its public `/verify/<permit number>` page,
   /// the same address the portal's printed permit encodes.
+  ///
+  /// No default: the generic app serves whichever LGU it is set up for, and
+  /// that LGU's portal address is given at build time
+  /// (`--dart-define=EBPCO_USER_PORTAL_BASE_URL=https://...`). Unset, the
+  /// permit shows no QR. Until 2026-12-01 the default was the single-LGU
+  /// eBPCO Castilla's citizen.castilla-ebpco.online, so a generic permit's QR
+  /// looked its number up in Castilla's records.
   static const String userPortalBaseUrl = String.fromEnvironment(
     'EBPCO_USER_PORTAL_BASE_URL',
-    defaultValue: 'https://citizen.castilla-ebpco.online',
   );
 }

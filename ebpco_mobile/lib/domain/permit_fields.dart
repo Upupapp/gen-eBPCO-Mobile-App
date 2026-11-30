@@ -233,7 +233,11 @@ PermitDocumentContent permitDocumentContent({
     approvalNote: issued ? signedCopyNote : pendingSignatureNote,
     approvalName: approval.name,
     approvalPosition: approval.position,
-    verificationUrl: permit == null ? null : '$verifyBaseUrl/verify/${Uri.encodeComponent(permit.permitNumber)}',
+    // No portal address configured (see AppConfig.userPortalBaseUrl) = no QR,
+    // rather than a relative link nobody can open.
+    verificationUrl: permit == null || verifyBaseUrl.isEmpty
+        ? null
+        : '$verifyBaseUrl/verify/${Uri.encodeComponent(permit.permitNumber)}',
     permitNumber: permit?.permitNumber,
     footer: [
       issued

@@ -607,7 +607,7 @@ class PaperQr extends StatelessWidget {
   final String unavailable;
   const PaperQr({super.key, required this.url, this.number, required this.unavailable});
 
-  /// "Scan to verify at citizen.castilla-ebpco.online/verify/".
+  /// "Scan to verify at citizen.example.gov.ph/verify/".
   static String captionFor(String url) => 'Scan to verify at ${Uri.parse(url).authority}/verify/';
 
   @override

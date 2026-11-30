@@ -79,11 +79,13 @@ final _owner = CitizenProfile.fromJson(const {
   'province': 'Sorsogon',
 });
 
-PermitDocumentContent _content({ApplicationSummary? app, PermitInfo? permit, bool issued = true}) => permitDocumentContent(
+PermitDocumentContent _content(
+        {ApplicationSummary? app, PermitInfo? permit, bool issued = true, String verifyBaseUrl = 'https://citizen.example.gov.ph'}) =>
+    permitDocumentContent(
       app: app ?? _app(),
       permit: issued ? (permit ?? _permit()) : null,
       owner: _owner,
-      verifyBaseUrl: 'https://citizen.castilla-ebpco.online',
+      verifyBaseUrl: verifyBaseUrl,
       now: DateTime(2026, 11, 4, 16),
     );
 
@@ -158,7 +160,9 @@ void main() {
       expect(issued.approvalNote, 'Signed copy available at the release desk');
       expect(issued.approvalName, 'Engr. Maria Santos');
       expect(issued.approvalPosition, Offices.buildingOfficial.name);
-      expect(issued.verificationUrl, 'https://citizen.castilla-ebpco.online/verify/BP-2026-000001');
+      expect(issued.verificationUrl, 'https://citizen.example.gov.ph/verify/BP-2026-000001');
+      // No citizen portal configured for this build: no QR link at all.
+      expect(_content(verifyBaseUrl: '').verificationUrl, isNull);
 
       final preview = _content(issued: false);
       expect(preview.approvalNote, 'Pending authorized signature');
@@ -209,7 +213,7 @@ void main() {
       expect(right, lessThanOrEqualTo(390));
       expect(find.text(noConditionsNote), findsOneWidget);
       expect(find.text('Signed copy available at the release desk'), findsOneWidget);
-      expect(find.text('Scan to verify at citizen.castilla-ebpco.online/verify/\nBP-2026-000001', findRichText: true),
+      expect(find.text('Scan to verify at citizen.example.gov.ph/verify/\nBP-2026-000001', findRichText: true),
           findsOneWidget);
       expect(find.text('Order of Payment No.: OP-2026-000004'), findsOneWidget);
     });

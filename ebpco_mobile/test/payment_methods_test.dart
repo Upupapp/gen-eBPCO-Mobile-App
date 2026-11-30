@@ -55,7 +55,7 @@ GcashCheckout _checkout() => GcashCheckout.fromJson({
       'amountCentavos': 682050,
       'expiresAt': '2026-11-04T02:30:00Z',
       'mode': 'test',
-      'checkoutUrl': 'https://citizen.castilla-ebpco.online/pay/gcash/chk-1?t=token',
+      'checkoutUrl': 'https://citizen.example.gov.ph/pay/gcash/chk-1?t=token',
     });
 
 void main() {
@@ -232,7 +232,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, contains('POST /applications/app-1/payments/gcash'));
-      expect(opened.single.toString(), 'https://citizen.castilla-ebpco.online/pay/gcash/chk-1?t=token');
+      expect(opened.single.toString(), 'https://citizen.example.gov.ph/pay/gcash/chk-1?t=token');
       expect(find.text('Finish paying on the checkout page'), findsOneWidget);
 
       // Paid on the checkout page, then back to the app.

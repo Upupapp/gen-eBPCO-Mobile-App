@@ -66,12 +66,13 @@ class PushService {
   /// A notice arrived while the app is in front — refresh the feed and badge.
   VoidCallback? onForegroundMessage;
 
-  bool get supported => !Platform.isIOS;
+  /// Android with this deployment's Firebase project given at build time.
+  bool get supported => !Platform.isIOS && EbpcoFirebaseOptions.android != null;
 
   Future<void> init() async {
     if (!supported || _ready) return;
     try {
-      await Firebase.initializeApp(options: EbpcoFirebaseOptions.android);
+      await Firebase.initializeApp(options: EbpcoFirebaseOptions.android!);
 
       await _local.initialize(
         settings: const InitializationSettings(android: AndroidInitializationSettings(_smallIcon)),

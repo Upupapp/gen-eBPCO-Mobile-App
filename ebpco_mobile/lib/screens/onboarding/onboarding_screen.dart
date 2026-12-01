@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/lgu_service.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -234,7 +235,7 @@ class _SlideView extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
                 child: Column(
                   children: [
-                    Text('Municipality of Castilla, Sorsogon', textAlign: TextAlign.center, style: SoftType.eyebrow.copyWith(fontSize: 15)),
+                    Text(LguService.instance.displayName, textAlign: TextAlign.center, style: SoftType.eyebrow.copyWith(fontSize: 15)),
                     const SizedBox(height: 10),
                     Text(slide.line1, textAlign: TextAlign.center, style: SoftType.hero.copyWith(fontSize: 34)),
                     Text(slide.accent, textAlign: TextAlign.center, style: SoftType.hero.copyWith(fontSize: 34, color: SoftColors.primary)),

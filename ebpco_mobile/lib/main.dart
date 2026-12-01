@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'services/lgu_service.dart';
 import 'package:provider/provider.dart';
 
 import 'core/api/api_client.dart';
@@ -112,11 +113,17 @@ class EbpcoMobileApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: _businesses),
         ChangeNotifierProvider.value(value: _earlierRecords),
         ChangeNotifierProvider.value(value: _live),
+        ChangeNotifierProvider.value(value: LguService.instance),
       ],
-      child: MaterialApp(
+      // Rebuilt when the municipality's branding arrives, which is why the
+      // MaterialApp sits inside a Consumer rather than being built once: the
+      // LGU is fetched after the first frame, and the app has to re-skin when
+      // it lands rather than wait for a restart.
+      child: Consumer<LguService>(
+        builder: (context, lgu, _) => MaterialApp(
         title: 'eBPCO',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: AppTheme.light(primary: lgu.primary, accent: lgu.accent),
         navigatorKey: _navigatorKey,
         scaffoldMessengerKey: _messengerKey,
         // Leaving a page never hands the keyboard to the page underneath —
@@ -124,6 +131,7 @@ class EbpcoMobileApp extends StatelessWidget {
         navigatorObservers: [_UnfocusOnNavigate()],
         builder: (context, child) => TextScaleClamp(child: child!),
         home: const SplashScreen(),
+        ),
       ),
     );
   }

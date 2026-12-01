@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../services/lgu_service.dart';
+import '../../core/config/tenant_store.dart';
+import '../onboarding/lgu_picker_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +31,34 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _restore() async {
+    // Which municipality, before anything else. Every call the session restore
+    // makes is scoped to a tenant, so asking afterwards would mean the first
+    // requests of the app's life went out unscoped -- and a stored session
+    // belongs to one municipality anyway.
+    await TenantStore.instance.restore();
+    if (!mounted) return;
+
+    if (!TenantStore.instance.hasChosen) {
+      // The picker settles it and comes straight back here. A deployment
+      // serving one municipality never sees this: the picker takes a list of
+      // one silently.
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => LguPickerScreen(onChosen: () {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const SplashScreen()),
+            );
+          }),
+        ),
+      );
+      return;
+    }
+
+    // Branding, not blocking: started here and allowed to land whenever it
+    // does. Someone opening the app to see whether their permit was released
+    // must not wait on a colour.
+    unawaited(LguService.instance.load());
+
     final session = context.read<SessionService>();
     await session.restore();
     final onboardingDone = await OnboardingPrefs.isDone();

@@ -17,7 +17,19 @@ class AppTheme {
         borderSide: BorderSide(color: color, width: width),
       );
 
-  static ThemeData get light {
+  /// The theme, optionally in a municipality's own colours.
+  ///
+  /// [primary] and [accent] come from `GET /lgu` once the person has chosen
+  /// their municipality; omitted, the system's own defaults apply. This is why
+  /// it is a method and not the `get light` it used to be: one app serves every
+  /// LGU, so the theme is no longer a constant.
+  ///
+  /// Everything else about the look — the pill shapes, the soft shadows, the
+  /// spacing — is deliberately NOT configurable. An LGU chooses its colours and
+  /// its seal, not a different design system.
+  static ThemeData light({Color? primary, Color? accent}) {
+    final p = primary ?? SoftColors.primary;
+    final a = accent ?? SoftColors.gold;
     final base = ThemeData(useMaterial3: true, brightness: Brightness.light, fontFamily: SoftType.family);
     return base.copyWith(
       scaffoldBackgroundColor: SoftColors.page,
@@ -25,9 +37,9 @@ class AppTheme {
       // default M3 scheme (a lavender tint) before the red scheme below.
       canvasColor: SoftColors.white,
       colorScheme: base.colorScheme.copyWith(
-        primary: SoftColors.primary,
+        primary: p,
         onPrimary: Colors.white,
-        secondary: SoftColors.gold,
+        secondary: a,
         onSecondary: Colors.white,
         error: SoftColors.danger,
         surface: SoftColors.white,
@@ -57,7 +69,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: SoftColors.primary,
+          backgroundColor: p,
           foregroundColor: Colors.white,
           disabledBackgroundColor: SoftColors.disabledFill,
           disabledForegroundColor: SoftColors.disabledInk,
@@ -66,23 +78,23 @@ class AppTheme {
           shape: _pill,
           textStyle: SoftType.button,
           elevation: 0,
-          shadowColor: SoftColors.primaryShadow,
+          shadowColor: p.withValues(alpha: 0.28),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: SoftColors.primary,
+          foregroundColor: p,
           backgroundColor: SoftColors.white,
           minimumSize: const Size(0, 52),
           side: const BorderSide(color: SoftColors.line),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           shape: _pill,
-          textStyle: SoftType.button.copyWith(color: SoftColors.primary),
+          textStyle: SoftType.button.copyWith(color: p),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: SoftColors.primary,
+          foregroundColor: p,
           shape: _pill,
           textStyle: SoftType.sectionLink.copyWith(fontSize: 14),
         ),
@@ -94,7 +106,7 @@ class AppTheme {
         border: _inputBorder(SoftColors.line),
         enabledBorder: _inputBorder(SoftColors.line),
         disabledBorder: _inputBorder(SoftColors.chipWash),
-        focusedBorder: _inputBorder(SoftColors.primary, width: 1.5),
+        focusedBorder: _inputBorder(p, width: 1.5),
         errorBorder: _inputBorder(SoftColors.danger),
         focusedErrorBorder: _inputBorder(SoftColors.danger, width: 1.5),
         labelStyle: SoftType.fieldLabel,
@@ -103,8 +115,8 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : SoftColors.muted),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SoftColors.primary : SoftColors.chipWash),
-        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SoftColors.primary : SoftColors.line),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p : SoftColors.chipWash),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p : SoftColors.line),
       ),
       chipTheme: base.chipTheme.copyWith(shape: _pill),
       dividerTheme: const DividerThemeData(color: SoftColors.line, thickness: 1, space: 1),
@@ -140,7 +152,7 @@ class AppTheme {
         closeIconColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SoftRadius.md)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: SoftColors.primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: p),
     );
   }
 }

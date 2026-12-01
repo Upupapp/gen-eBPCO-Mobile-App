@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
-import '../../domain/castilla.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/lgu_contact.dart';
 import '../../services/session_service.dart';
 import '../../theme/app_typography.dart';
@@ -81,8 +81,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     clearable('middleName', _middleName.text.trim(), p?.middleName);
     clearable('street', _street.text.trim(), p?.street);
     clearable('barangay', _barangay ?? '', p?.barangay);
-    clearable('city', castillaCity, p?.city);
-    clearable('province', castillaProvince, p?.province);
+    clearable('city', lguCity, p?.city);
+    clearable('province', lguProvince, p?.province);
     clearable('postalCode', _postal.text.trim(), p?.postalCode);
     return patch;
   }
@@ -169,10 +169,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _field('Street Address', _street),
             const SoftFieldLabel('Barangay'),
             DropdownButtonFormField<String>(
-              initialValue: castillaBarangays.contains(_barangay) ? _barangay : null,
+              initialValue: lguBarangays.contains(_barangay) ? _barangay : null,
               isExpanded: true,
               borderRadius: BorderRadius.circular(SoftRadius.md),
-              items: castillaBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+              items: lguBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
               onChanged: (v) => setState(() => _barangay = v),
             ),
             const SizedBox(height: 16),

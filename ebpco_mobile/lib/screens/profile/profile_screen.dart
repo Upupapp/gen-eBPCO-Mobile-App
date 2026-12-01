@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../services/lgu_service.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -285,7 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Municipality of Castilla', style: SoftType.tileTitle.copyWith(fontSize: 16)),
+                      Text(LguService.instance.displayName, style: SoftType.tileTitle.copyWith(fontSize: 16)),
                       const SizedBox(height: 2),
                       Text('Province of Sorsogon · eBPCO citizen account', style: SoftType.tileSub),
                     ],

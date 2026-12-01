@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/business_categories.dart';
-import '../../domain/castilla.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/models.dart';
 import '../../domain/registration_number.dart';
 import '../../services/applications_service.dart';
@@ -86,8 +86,8 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
         category: _category,
         street: _street.text.trim(),
         barangay: _barangay!,
-        city: castillaCity,
-        province: castillaProvince,
+        city: lguCity,
+        province: lguProvince,
         registrationNumber: registrationChanged ? _registrationNumber.text.trim() : null,
         dateRegistered: registrationChanged ? _dateRegistered : null,
       );
@@ -140,10 +140,10 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
             const SizedBox(height: 16),
             const SoftFieldLabel('Barangay'),
             DropdownButtonFormField<String>(
-              initialValue: castillaBarangays.contains(_barangay) ? _barangay : null,
+              initialValue: lguBarangays.contains(_barangay) ? _barangay : null,
               isExpanded: true,
               borderRadius: BorderRadius.circular(SoftRadius.md),
-              items: castillaBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+              items: lguBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
               onChanged: (v) => setState(() => _barangay = v),
             ),
             const SizedBox(height: 16),

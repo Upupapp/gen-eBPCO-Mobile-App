@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
-import '../../domain/castilla.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/password_policy.dart';
 import '../../services/session_service.dart';
 import '../../theme/app_typography.dart';
@@ -68,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _mobile = TextEditingController();
   final _street = TextEditingController();
   String? _barangay;
-  final _postal = TextEditingController(text: castillaPostalCode);
+  final _postal = TextEditingController(text: lguPostalCode);
   final _code = TextEditingController();
   bool _codeSent = false;
   bool _emailVerified = false;
@@ -297,8 +297,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         mobileNumber: _mobile.text.trim(),
         street: _street.text.trim(),
         barangay: _barangay!,
-        city: castillaCity,
-        province: castillaProvince,
+        city: lguCity,
+        province: lguProvince,
         postalCode: _postal.text.trim(),
         password: password,
       );
@@ -529,7 +529,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
         ),
         _field('House Number / Street *', _street),
-        _dropdown('Barangay *', _barangay, castillaBarangays, (v) => setState(() => _barangay = v)),
+        _dropdown('Barangay *', _barangay, lguBarangays, (v) => setState(() => _barangay = v)),
         Row(
           children: [
             Expanded(
@@ -537,7 +537,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SoftFieldLabel('City / Municipality'),
-                  TextField(controller: TextEditingController(text: castillaCity), enabled: false, style: SoftType.field),
+                  TextField(controller: TextEditingController(text: lguCity), enabled: false, style: SoftType.field),
                 ],
               ),
             ),
@@ -547,7 +547,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SoftFieldLabel('Province'),
-                  TextField(controller: TextEditingController(text: castillaProvince), enabled: false, style: SoftType.field),
+                  TextField(controller: TextEditingController(text: lguProvince), enabled: false, style: SoftType.field),
                 ],
               ),
             ),

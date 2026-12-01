@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/lgu_service.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -171,7 +172,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    'Office of the Building Official\nMunicipality of Castilla, Sorsogon',
+                    LguService.instance.displayName.isEmpty
+                        ? 'Office of the Building Official'
+                        : 'Office of the Building Official\n${LguService.instance.displayName}',
                     textAlign: TextAlign.center,
                     style: SoftType.tileSub.copyWith(fontSize: 12.5, height: 1.5),
                   ),

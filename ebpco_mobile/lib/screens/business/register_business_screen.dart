@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/business_categories.dart';
-import '../../domain/castilla.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/registration_number.dart';
 import '../../services/businesses_service.dart';
 import '../../theme/app_typography.dart';
@@ -58,8 +58,8 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
         category: _category,
         street: _street.text.trim(),
         barangay: _barangay!,
-        city: castillaCity,
-        province: castillaProvince,
+        city: lguCity,
+        province: lguProvince,
         registrationNumber: _registrationNumber.text.trim(),
         dateRegistered: _dateRegistered!.toIso8601String().substring(0, 10),
       );
@@ -105,7 +105,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               hint: const Text('Select barangay'),
               isExpanded: true,
               borderRadius: BorderRadius.circular(SoftRadius.md),
-              items: castillaBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
+              items: lguBarangays.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(),
               onChanged: (v) => setState(() => _barangay = v),
             ),
             const SizedBox(height: 16),
@@ -116,7 +116,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SoftFieldLabel('City / Municipality'),
-                      TextField(controller: TextEditingController(text: castillaCity), enabled: false, style: SoftType.field),
+                      TextField(controller: TextEditingController(text: lguCity), enabled: false, style: SoftType.field),
                     ],
                   ),
                 ),
@@ -126,7 +126,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SoftFieldLabel('Province'),
-                      TextField(controller: TextEditingController(text: castillaProvince), enabled: false, style: SoftType.field),
+                      TextField(controller: TextEditingController(text: lguProvince), enabled: false, style: SoftType.field),
                     ],
                   ),
                 ),

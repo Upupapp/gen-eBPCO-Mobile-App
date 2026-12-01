@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
+import '../config/tenant_store.dart';
 
 import '../config/app_config.dart';
 import 'problem.dart';
@@ -39,6 +40,16 @@ class ApiClient {
   /// JSON-labelled request with an empty body (a bare DELETE included).
   Future<Map<String, String>> _headers({required bool auth, bool json = false}) async {
     final headers = <String, String>{if (json) 'Content-Type': 'application/json'};
+
+    // Which municipality this request is about. One app serves them all, so
+    // this is the only thing that distinguishes them -- and it travels on
+    // UNAUTHENTICATED calls too, because `GET /lgu` paints the seal and colours
+    // before anyone has signed in and has no token to carry it.
+    //
+    // Omitted when nothing has been chosen yet: that is the state the picker
+    // exists to resolve, and a single-tenant deployment never leaves it.
+    final tenant = TenantStore.instance.slug;
+    if (tenant != null) headers['X-EBPCO-Tenant'] = tenant;
     if (auth) {
       // Proactive refresh before the call, not reactive-after-401: the
       // Documents step of the wizard can be mid-upload for several
@@ -70,7 +81,14 @@ class ApiClient {
     try {
       final response = await _http.post(
         Uri.parse('${AppConfig.apiBaseUrl}/auth/token/refresh'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          // A refresh token lives in ONE municipality's schema. Without this the
+          // lookup lands in the wrong one and a perfectly good token reads as
+          // revoked -- which signs the person out for no reason they could see.
+          if (TenantStore.instance.slug != null)
+            'X-EBPCO-Tenant': TenantStore.instance.slug!,
+        },
         body: jsonEncode({'refreshToken': refreshToken}),
       );
       // Signed out while this was out (the live-updates check refreshes in
@@ -174,6 +192,11 @@ class ApiClient {
       try {
         final request = http.AbortableRequest('GET', _uri(path), abortTrigger: abort.future)
           ..headers['Authorization'] = 'Bearer $token';
+        // This path builds its headers by hand rather than through _headers(),
+        // so the tenant has to be added here too. Missing it would make the
+        // once-a-second live check the one request that is not scoped.
+        final pollTenant = TenantStore.instance.slug;
+        if (pollTenant != null) request.headers['X-EBPCO-Tenant'] = pollTenant;
         final response = await http.Response.fromStream(await _http.send(request));
         if (response.statusCode < 200 || response.statusCode >= 300) return null;
         return _decode(response);

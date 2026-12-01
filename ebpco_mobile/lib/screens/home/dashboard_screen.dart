@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/lgu_service.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models.dart';
@@ -102,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Your permit services for Castilla, Sorsogon.', style: SoftType.body.copyWith(fontSize: 15)),
+              Text(LguService.instance.displayName.isEmpty ? 'Your permit services.' : 'Your permit services for ${LguService.instance.displayName}.', style: SoftType.body.copyWith(fontSize: 15)),
               const SizedBox(height: 18),
               // Not verified yet (ebpco-api 067): the same banner as Permit
               // Services and the wizard, in the portal's words.
@@ -371,7 +372,7 @@ class _Wordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'eBPCO, Municipality of Castilla, Sorsogon',
+      label: LguService.instance.displayName.isEmpty ? 'eBPCO' : 'eBPCO, ${LguService.instance.displayName}',
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,

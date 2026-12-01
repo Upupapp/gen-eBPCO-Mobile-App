@@ -8,7 +8,7 @@
 /// registered address is used only for an application that gave none.
 library;
 
-import 'castilla.dart';
+import 'lgu_place.dart';
 import 'models.dart';
 
 /// The one Castilla barangay [address] names, or null when it names none, or
@@ -16,7 +16,7 @@ import 'models.dart';
 String? barangayIn(String address) {
   final text = address.toLowerCase();
   final named = <String>{
-    for (final barangay in castillaBarangays)
+    for (final barangay in lguBarangays)
       if (RegExp('(^|[^a-z])${RegExp.escape(barangay.toLowerCase())}(\$|[^a-z])').hasMatch(text)) barangay,
   };
   return named.length == 1 ? named.single : null;

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/display.dart';
 import '../../domain/profile_photo.dart';
 import '../../services/applications_service.dart';
 import '../../services/businesses_service.dart';
@@ -254,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: SoftPillButton(
-                label: 'Verify my email',
+                label: 'Verify My Email',
                 kind: SoftPillKind.text,
                 icon: Icons.mark_email_read_outlined,
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VerifyEmailScreen())),
@@ -264,9 +265,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              Expanded(child: _InfoCell(label: 'Barangay', value: (barangay == null || barangay.isEmpty) ? 'Not set' : barangay)),
+              Expanded(child: _InfoCell(label: 'Barangay', value: orDash(barangay))),
               const SizedBox(width: 12),
-              Expanded(child: _InfoCell(label: 'Mobile', value: (mobile == null || mobile.isEmpty) ? 'Not set' : mobile)),
+              Expanded(child: _InfoCell(label: 'Mobile', value: formatMobile(mobile))),
             ],
           ),
           const SizedBox(height: 12),
@@ -329,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SoftListRow(icon: Icons.description_outlined, title: 'Terms & Privacy', onTap: () => _push(const LegalScreen())),
           ]),
           const SizedBox(height: 24),
-          SoftPillButton(label: 'Log Out', kind: SoftPillKind.outline, icon: Icons.logout_rounded, onPressed: _logout),
+          SoftPillButton(label: 'Sign Out', kind: SoftPillKind.outline, icon: Icons.logout_rounded, onPressed: _logout),
           const SizedBox(height: 28),
           SoftCard(
             color: SoftColors.dangerSoft,
@@ -337,7 +338,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Delete Your Account', style: SoftType.tileTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w600, color: SoftColors.danger)),
+                Text('Delete your account', style: SoftType.tileTitle.copyWith(fontSize: 17, fontWeight: FontWeight.w600, color: SoftColors.danger)),
                 const SizedBox(height: 6),
                 Text(
                   'This permanently erases your account and profile, as far as the law allows — some records (like a filed '

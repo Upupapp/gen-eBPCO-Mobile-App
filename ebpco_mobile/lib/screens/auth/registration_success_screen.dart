@@ -66,7 +66,7 @@ class RegistrationSuccessScreen extends StatelessWidget {
                     )
                   else
                     SoftPillButton(
-                      label: 'Go to Log In',
+                      label: 'Go to Sign In',
                       onPressed: () => Navigator.of(context)
                           .pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false),
                     ),

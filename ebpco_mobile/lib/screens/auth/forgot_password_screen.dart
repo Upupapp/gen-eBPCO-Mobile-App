@@ -37,7 +37,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _error = null;
     });
     try {
-      await CitizenApi.instance.requestPasswordReset(_emailController.text.trim());
+      await CitizenApi.instance.requestPasswordReset(_emailController.text.trim().toLowerCase());
       if (!mounted) return;
       setState(() => _sent = true);
     } on ApiError catch (e) {
@@ -72,7 +72,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   style: SoftType.body.copyWith(fontSize: 15),
                 ),
                 const SizedBox(height: 28),
-                SoftPillButton(label: 'Back to Log In', onPressed: () => Navigator.of(context).pop()),
+                SoftPillButton(label: 'Back to Sign In', onPressed: () => Navigator.of(context).pop()),
               ]
             : [
                 Text('Account recovery', style: SoftType.eyebrow.copyWith(fontSize: 15)),

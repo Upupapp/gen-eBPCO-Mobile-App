@@ -80,7 +80,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
     final verified = accountCanSubmit(verification);
 
     return SoftPageScaffold(
-      title: 'Account verification',
+      title: 'Account Verification',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -106,7 +106,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
             const SizedBox(height: 20),
             if (_error != null)
               Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: AppTypography.error)),
-            SoftPillButton(label: 'Send ID for verification', busy: _sending, onPressed: _send),
+            SoftPillButton(label: 'Send ID for Verification', busy: _sending, onPressed: _send),
           ],
         ],
       ),

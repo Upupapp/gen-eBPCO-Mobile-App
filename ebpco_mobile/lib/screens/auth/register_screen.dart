@@ -4,9 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/dates.dart';
+import '../../domain/display.dart';
 import '../../domain/lgu_place.dart';
 import '../../domain/password_policy.dart';
+import '../../domain/person_name.dart';
+import '../../domain/status_map.dart';
 import '../../services/session_service.dart';
+import '../../services/status_map_loader.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/password_checklist.dart';
@@ -21,7 +26,8 @@ import 'registration_success_screen.dart';
 /// verification), Valid ID, Security. The "Applicant type" step (2026-10-21)
 /// was dropped on 4 Nov 2026 (owner): every application asks "Applying as"
 /// itself, which is the answer that counts. With the portal's
-/// rules: 18+, 09XXXXXXXXX mobile, 4-digit postal code, the server's password
+/// rules: 18+ on the Manila day, a PH mobile in any shape (sent 09XXXXXXXXX),
+/// 4-digit postal code, the server's password
 /// policy, Terms and Privacy both agreed, and the portal's escape hatch when
 /// the Municipality cannot send a verification code at all.
 ///
@@ -57,6 +63,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _firstName = TextEditingController();
   final _middleName = TextEditingController();
   final _lastName = TextEditingController();
+  String _suffix = noSuffix;
   DateTime? _dob;
   String? _sex;
   String? _civilStatus;
@@ -95,6 +102,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.initState();
     _email.addListener(_onEmailEdited);
     _password.addListener(() => setState(() {}));
+    // The suffix and the newer civil statuses need the standards-round
+    // server; the status map says whether it is there.
+    StatusMapLoader.instance.ensure();
   }
 
   @override
@@ -112,7 +122,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// A code belongs to the address it was sent to — editing the email after
   /// sending or confirming resets verification, as on the portal.
   void _onEmailEdited() {
-    if ((_codeSent || _emailVerified || _skipVerification != null) && _email.text.trim() != _verifiedFor) {
+    // Compared lower-cased (ED-11): the same address in other capitals is the same address.
+    if ((_codeSent || _emailVerified || _skipVerification != null) && normaliseEmail(_email.text) != _verifiedFor) {
       setState(() {
         _codeSent = false;
         _emailVerified = false;
@@ -124,8 +135,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// Age on today's Manila date, as the server counts it.
   int _ageFrom(DateTime dob) {
-    final now = DateTime.now();
+    final now = manilaTodayDate();
     var age = now.year - dob.year;
     if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) age -= 1;
     return age;
@@ -152,7 +164,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _sendCode() async {
-    final email = _email.text.trim();
+    final email = normaliseEmail(_email.text);
     if (!_emailPattern.hasMatch(email)) {
       setState(() => _codeError = 'Please enter a valid email address.');
       return;
@@ -204,7 +216,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _codeNotice = null;
     });
     try {
-      await CitizenApi.instance.confirmEmailVerification(_email.text.trim(), _code.text.trim());
+      await CitizenApi.instance.confirmEmailVerification(normaliseEmail(_email.text), _code.text.trim());
       if (!mounted) return;
       setState(() {
         _emailVerified = true;
@@ -221,11 +233,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _afterContact() {
     final missing = <(bool, String)>[
-      (_email.text.trim().isEmpty, 'Email Address'),
-      (_mobile.text.trim().isEmpty, 'Mobile Number'),
-      (_street.text.trim().isEmpty, 'House Number / Street'),
+      (_email.text.trim().isEmpty, 'Email'),
+      (_mobile.text.trim().isEmpty, 'Mobile number'),
+      (_street.text.trim().isEmpty, 'House number / street'),
       (_barangay == null, 'Barangay'),
-      (_postal.text.trim().isEmpty, 'Postal Code'),
+      (_postal.text.trim().isEmpty, 'Postal code'),
     ];
     final firstMissing = missing.where((m) => m.$1).firstOrNullValue;
     if (firstMissing != null) {
@@ -236,8 +248,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _error = 'Please enter a valid email address.');
       return;
     }
-    if (!RegExp(r'^09\d{9}$').hasMatch(_mobile.text.trim())) {
-      setState(() => _error = 'Mobile number must be in the format 09XXXXXXXXX.');
+    // Any way a PH mobile is written (ED-09); sent as 09XXXXXXXXX.
+    if (normaliseMobile(_mobile.text) == null) {
+      setState(() => _error = mobileProblem);
       return;
     }
     if (!RegExp(r'^\d{4}$').hasMatch(_postal.text.trim())) {
@@ -261,7 +274,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   PasswordContext get _passwordContext =>
-      PasswordContext(email: _email.text.trim(), firstName: _firstName.text.trim(), lastName: _lastName.text.trim());
+      PasswordContext(email: normaliseEmail(_email.text), firstName: _firstName.text.trim(), lastName: _lastName.text.trim());
 
   Future<void> _submit() async {
     final rejection = firstPasswordRejectionMessage(_password.text, _passwordContext);
@@ -278,7 +291,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     final session = context.read<SessionService>();
-    final email = _email.text.trim();
+    final email = normaliseEmail(_email.text);
     final password = _password.text;
     setState(() {
       _submitting = true;
@@ -286,15 +299,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       await CitizenApi.instance.register(
-        firstName: _firstName.text.trim(),
-        middleName: _middleName.text.trim().isEmpty ? null : _middleName.text.trim(),
-        lastName: _lastName.text.trim(),
-        dateOfBirth: _dob!.toIso8601String().substring(0, 10),
+        firstName: namePart(_firstName.text),
+        middleName: namePart(_middleName.text).isEmpty ? null : namePart(_middleName.text),
+        lastName: namePart(_lastName.text),
+        // An older server refuses the field; the select is only offered when the server has it.
+        suffix: StatusMap.instance.fromServer ? suffixValueOf(_suffix) : null,
+        dateOfBirth: isoDay(_dob!),
         sex: _sex!,
         civilStatus: _civilStatus!,
         nationality: _nationality == 'Other' ? _otherNationality.text.trim() : _nationality,
         email: email,
-        mobileNumber: _mobile.text.trim(),
+        mobileNumber: normaliseMobile(_mobile.text)!,
         street: _street.text.trim(),
         barangay: _barangay!,
         city: lguCity,
@@ -433,30 +448,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _field('First Name *', _firstName, capitalization: TextCapitalization.words),
-        _field('Middle Name', _middleName, capitalization: TextCapitalization.words),
-        _field('Last Name *', _lastName, capitalization: TextCapitalization.words),
-        const SoftFieldLabel('Date of Birth *'),
-        SoftPickerField(
-          value: _dob == null ? null : '${_dob!.year}-${_dob!.month.toString().padLeft(2, '0')}-${_dob!.day.toString().padLeft(2, '0')}',
-          placeholder: 'Select date',
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: _dob ?? DateTime(2000, 1, 1),
-              firstDate: DateTime(1900),
-              lastDate: DateTime.now(),
+        _field('First name *', _firstName, capitalization: TextCapitalization.words),
+        _field('Middle name', _middleName, capitalization: TextCapitalization.words),
+        _field('Last name *', _lastName, capitalization: TextCapitalization.words),
+        // The suffix select (ED-01) and the server's own sex and civil status
+        // lists (owner, ED-16), once the status map says which server this is.
+        ListenableBuilder(
+          listenable: StatusMap.instance,
+          builder: (context, _) {
+            final map = StatusMap.instance;
+            final civilStatuses = map.civilStatusChoices.keys.toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (map.fromServer)
+                  _dropdown('Suffix', _suffix, suffixOptions, (v) => setState(() => _suffix = v ?? noSuffix)),
+                const SoftFieldLabel('Date of birth *'),
+                SoftPickerField(
+                  value: _dob == null ? null : formatDate(isoDay(_dob!)),
+                  placeholder: 'Select date',
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _dob ?? DateTime(2000, 1, 1),
+                      firstDate: DateTime(1900),
+                      lastDate: manilaTodayDate(),
+                    );
+                    if (picked != null) setState(() => _dob = picked);
+                  },
+                ),
+                const SizedBox(height: 16),
+                _dropdown('Sex *', _sex, map.choices('sex').keys.toList(), (v) => setState(() => _sex = v)),
+                _dropdown(
+                  'Civil status *',
+                  civilStatuses.contains(_civilStatus) ? _civilStatus : null,
+                  civilStatuses,
+                  (v) => setState(() => _civilStatus = v),
+                ),
+              ],
             );
-            if (picked != null) setState(() => _dob = picked);
           },
-        ),
-        const SizedBox(height: 16),
-        _dropdown('Sex *', _sex, const ['Male', 'Female', 'Prefer not to say'], (v) => setState(() => _sex = v)),
-        _dropdown(
-          'Civil Status *',
-          _civilStatus,
-          const ['Single', 'Married', 'Widowed', 'Separated', 'Divorced'],
-          (v) => setState(() => _civilStatus = v),
         ),
         _dropdown('Nationality *', _nationality, nationalities, (v) => setState(() => _nationality = v ?? _nationality)),
         if (_nationality == 'Other') _field('Specify your nationality *', _otherNationality, capitalization: TextCapitalization.words),
@@ -470,7 +501,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SoftFieldLabel('Email Address *'),
+        const SoftFieldLabel('Email *'),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
@@ -522,13 +553,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         const SizedBox(height: 16),
         _field(
-          'Mobile Number *',
+          'Mobile number *',
           _mobile,
           keyboardType: TextInputType.phone,
-          hint: '09XXXXXXXXX',
-          formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+          hint: mobileHint,
+          // +63, spaces and dashes are fine (ED-09): the number is sent as 09XXXXXXXXX.
+          formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-. ()]')), LengthLimitingTextInputFormatter(20)],
         ),
-        _field('House Number / Street *', _street),
+        _field('House number / street *', _street),
         _dropdown('Barangay *', _barangay, lguBarangays, (v) => setState(() => _barangay = v)),
         Row(
           children: [
@@ -536,7 +568,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SoftFieldLabel('City / Municipality'),
+                  const SoftFieldLabel('City / municipality'),
                   TextField(controller: TextEditingController(text: lguCity), enabled: false, style: SoftType.field),
                 ],
               ),
@@ -555,7 +587,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         const SizedBox(height: 16),
         _field(
-          'Postal Code *',
+          'Postal code *',
           _postal,
           keyboardType: TextInputType.number,
           hint: '4 digits',
@@ -629,7 +661,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _passwordField('Password *', _password, _obscure, () => setState(() => _obscure = !_obscure)),
         PasswordChecklist(password: _password.text, context_: _passwordContext),
         const SizedBox(height: 12),
-        _passwordField('Confirm Password *', _confirmPassword, _obscureConfirm, () => setState(() => _obscureConfirm = !_obscureConfirm)),
+        _passwordField('Confirm password *', _confirmPassword, _obscureConfirm, () => setState(() => _obscureConfirm = !_obscureConfirm)),
         _agreeRow(
           value: _acceptedTerms,
           onChanged: (v) => setState(() => _acceptedTerms = v),

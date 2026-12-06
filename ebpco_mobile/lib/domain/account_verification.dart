@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import '../core/api/problem.dart';
 import 'profile_photo.dart';
+import 'status_map.dart';
 
 /// The valid IDs the Municipality accepts, word for word what the server
 /// takes as `idType` (`ACCEPTED_IDS` in citizen-verification.service.ts).
@@ -76,13 +77,13 @@ class AccountVerification {
 /// all (an older server) never blocks: the server is the one that refuses.
 bool accountCanSubmit(AccountVerification? verification) => verification == null || verification.isVerified;
 
+/// The status chip: the status map's words and colour (standards round,
+/// 6 Dec 2026, EV-09) — "ID not accepted" for a refused ID, the same on the
+/// staff side. The card's sentence under it says what to do.
+StatusEntry verificationStatusEntry(String status) => StatusMap.instance.entry(StatusFamily.verification, status);
+
 /// The status chip's words.
-String verificationStatusLabel(String status) => switch (status) {
-      'verified' => 'Verified',
-      'pending' => 'Waiting for verification',
-      'rejected' => 'ID not accepted',
-      _ => 'No ID yet',
-    };
+String verificationStatusLabel(String status) => verificationStatusEntry(status).label;
 
 /// "Your ID was not accepted: [reason]." — the officer's reason word for word,
 /// with a full stop only when it has none; without the reason when none was
@@ -108,12 +109,12 @@ String notAcceptedMessage(AccountVerification verification) {
     );
   }
   if (verification.isRejected) {
-    return (title: notAcceptedMessage(verification), body: null, action: 'Upload again');
+    return (title: notAcceptedMessage(verification), body: null, action: 'Upload Again');
   }
   return (
     title: 'Verify your account to submit applications.',
     body: 'Send a photo of a valid government ID. You can prepare applications while the Municipality checks it.',
-    action: 'Verify my account',
+    action: 'Verify My Account',
   );
 }
 

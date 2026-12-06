@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../domain/account_verification.dart';
+import '../domain/dates.dart';
 import '../theme/soft_widget.dart';
 import 'soft_card.dart';
 import 'soft_chrome.dart';
@@ -15,17 +15,8 @@ class AccountVerificationCard extends StatelessWidget {
 
   const AccountVerificationCard({super.key, required this.verification, this.onUpload});
 
-  static SoftStatusTone toneOf(String status) => switch (status) {
-        'verified' => SoftStatusTone.verified,
-        'pending' => SoftStatusTone.pending,
-        'rejected' => SoftStatusTone.danger,
-        _ => SoftStatusTone.neutral,
-      };
-
-  String? _day(String? iso) {
-    final parsed = iso == null ? null : DateTime.tryParse(iso);
-    return parsed == null ? null : DateFormat('MMM d, y').format(parsed.toLocal());
-  }
+  /// The Manila day, or null when there is none.
+  String? _day(String? iso) => iso == null || DateTime.tryParse(iso) == null ? null : formatDate(iso);
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +31,9 @@ class AccountVerificationCard extends StatelessWidget {
     };
     final sent = _day(v.submittedAt);
     final uploadLabel = switch (v.status) {
-      'pending' => 'Send a different ID',
-      'rejected' => 'Upload again',
-      _ => 'Upload valid ID',
+      'pending' => 'Send a Different ID',
+      'rejected' => 'Upload Again',
+      _ => 'Upload Valid ID',
     };
 
     return SoftCard(
@@ -55,7 +46,7 @@ class AccountVerificationCard extends StatelessWidget {
             children: [
               Expanded(child: Text('Valid ID', style: SoftType.tileTitle.copyWith(fontSize: 16))),
               const SizedBox(width: 8),
-              Flexible(child: SoftStatusPill(label: verificationStatusLabel(v.status), tone: toneOf(v.status))),
+              Flexible(child: SoftStatusPill.entry(verificationStatusEntry(v.status))),
             ],
           ),
           const SizedBox(height: 10),

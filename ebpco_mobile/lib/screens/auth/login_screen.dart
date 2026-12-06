@@ -3,6 +3,7 @@ import '../../services/lgu_service.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/display.dart';
 import '../../services/session_service.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/soft_card.dart';
@@ -50,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     final session = context.read<SessionService>();
-    final ok = await session.login(_emailController.text.trim(), _passwordController.text);
+    final ok = await session.login(normaliseEmail(_emailController.text), _passwordController.text);
     if (!mounted) return;
     setState(() => _submitting = false);
     if (ok) {
@@ -132,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                      child: Text('Forgot password?', style: SoftType.sectionLink.copyWith(fontSize: 14.5)),
+                      child: Text('Forgot Password?', style: SoftType.sectionLink.copyWith(fontSize: 14.5)),
                     ),
                   ),
                   if (_error != null) ...[
@@ -151,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 14),
                   ] else
                     const SizedBox(height: 6),
-                  SoftPillButton(label: 'Sign in', busy: _submitting, onPressed: _submitting ? null : _submit),
+                  SoftPillButton(label: 'Sign In', busy: _submitting, onPressed: _submitting ? null : _submit),
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -165,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 14),
                   SoftPillButton(
-                    label: 'Create an account',
+                    label: 'Create an Account',
                     kind: SoftPillKind.outline,
                     icon: Icons.person_add_alt_1_outlined,
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen())),

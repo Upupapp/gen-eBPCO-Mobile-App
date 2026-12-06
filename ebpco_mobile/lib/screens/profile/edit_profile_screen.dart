@@ -3,9 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/dates.dart';
+import '../../domain/display.dart';
 import '../../domain/lgu_place.dart';
 import '../../domain/lgu_contact.dart';
+import '../../domain/person_name.dart';
+import '../../domain/status_map.dart';
 import '../../services/session_service.dart';
+import '../../services/status_map_loader.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/soft_card.dart';
@@ -32,6 +37,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _mobile;
   late final TextEditingController _street;
   late final TextEditingController _postal;
+  late String _suffix;
   String? _barangay;
   bool _saving = false;
   String? _error;
@@ -43,10 +49,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _firstName = TextEditingController(text: p?.firstName ?? '');
     _middleName = TextEditingController(text: p?.middleName ?? '');
     _lastName = TextEditingController(text: p?.lastName ?? '');
-    _mobile = TextEditingController(text: p?.mobileNumber ?? '');
+    _suffix = suffixOptionOf(p?.suffix);
+    // Shown "0917 123 4567" (EV-18); any PH shape may be typed back.
+    _mobile = TextEditingController(text: p?.mobileNumber == null ? '' : formatMobile(p!.mobileNumber));
     _street = TextEditingController(text: p?.street ?? '');
     _postal = TextEditingController(text: p?.postalCode ?? '');
     _barangay = p?.barangay;
+    // The suffix select needs the standards-round server (the status map says).
+    StatusMapLoader.instance.ensure();
   }
 
   @override
@@ -75,10 +85,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     }
 
-    required('firstName', _firstName.text.trim(), p?.firstName);
-    required('lastName', _lastName.text.trim(), p?.lastName);
-    required('mobileNumber', _mobile.text.trim(), p?.mobileNumber);
-    clearable('middleName', _middleName.text.trim(), p?.middleName);
+    // Names go as typed, trimmed: the server normalises them (the app never re-cases a name).
+    required('firstName', namePart(_firstName.text), p?.firstName);
+    required('lastName', namePart(_lastName.text), p?.lastName);
+    // The same number written another way is no change (ED-09); a new one goes as 09XXXXXXXXX.
+    final mobileText = _mobile.text.trim();
+    final mobile = normaliseMobile(mobileText);
+    if (mobileText.isNotEmpty && (mobile ?? mobileText) != (normaliseMobile(p?.mobileNumber) ?? p?.mobileNumber ?? '')) {
+      patch['mobileNumber'] = mobile ?? mobileText;
+    }
+    clearable('middleName', namePart(_middleName.text), p?.middleName);
+    // An older server refuses the field: only sent when the status map came from the server.
+    if (StatusMap.instance.fromServer) clearable('suffix', suffixValueOf(_suffix) ?? '', p?.suffix);
     clearable('street', _street.text.trim(), p?.street);
     clearable('barangay', _barangay ?? '', p?.barangay);
     clearable('city', lguCity, p?.city);
@@ -95,8 +113,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       setState(() => _error = 'A Philippine postal code is four digits.');
       return;
     }
-    if (mobile is String && !RegExp(r'^(09\d{9}|\+639\d{9})$').hasMatch(mobile)) {
-      setState(() => _error = 'Enter a mobile number as 09XXXXXXXXX or +639XXXXXXXXX.');
+    if (mobile is String && normaliseMobile(mobile) == null) {
+      setState(() => _error = mobileProblem);
       return;
     }
     if (patch.isEmpty) {
@@ -123,21 +141,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  Widget _field(String label, TextEditingController controller, {TextInputType? keyboardType}) {
+  Widget _field(String label, TextEditingController controller, {TextInputType? keyboardType, String? hint}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SoftFieldLabel(label),
-          TextField(controller: controller, keyboardType: keyboardType, style: SoftType.field),
+          TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            style: SoftType.field,
+            decoration: hint == null ? null : InputDecoration(hintText: hint),
+          ),
         ],
       ),
     );
   }
 
-  Widget _heldRow(String label, String? value) {
-    final shown = (value == null || value.isEmpty) ? 'Not recorded' : (label == 'Date of Birth' && value.length > 10 ? value.substring(0, 10) : value);
+  /// One "On record" row: "—" when nothing is recorded (EV-17).
+  Widget _heldRow(String label, String shown) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       child: Row(
@@ -159,14 +182,38 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _field('First Name', _firstName),
-            _field('Middle Name', _middleName),
-            _field('Last Name', _lastName),
+            _field('First name', _firstName),
+            _field('Middle name', _middleName),
+            _field('Last name', _lastName),
+            ListenableBuilder(
+              listenable: StatusMap.instance,
+              builder: (context, _) => !StatusMap.instance.fromServer
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SoftFieldLabel('Suffix'),
+                          DropdownButtonFormField<String>(
+                            initialValue: _suffix,
+                            isExpanded: true,
+                            borderRadius: BorderRadius.circular(SoftRadius.md),
+                            items: [
+                              for (final option in {...suffixOptions, _suffix})
+                                DropdownMenuItem(value: option, child: Text(option)),
+                            ],
+                            onChanged: (v) => setState(() => _suffix = v ?? noSuffix),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
             const SoftFieldLabel('Email (cannot be changed)'),
             TextField(controller: TextEditingController(text: p?.email ?? ''), enabled: false, style: SoftType.field.copyWith(color: SoftColors.muted)),
             const SizedBox(height: 16),
-            _field('Mobile Number', _mobile, keyboardType: TextInputType.phone),
-            _field('Street Address', _street),
+            _field('Mobile number', _mobile, keyboardType: TextInputType.phone, hint: mobileHint),
+            _field('Street address', _street),
             const SoftFieldLabel('Barangay'),
             DropdownButtonFormField<String>(
               initialValue: lguBarangays.contains(_barangay) ? _barangay : null,
@@ -176,7 +223,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               onChanged: (v) => setState(() => _barangay = v),
             ),
             const SizedBox(height: 16),
-            _field('Postal Code', _postal, keyboardType: TextInputType.number),
+            _field('Postal code', _postal, keyboardType: TextInputType.number),
             const SizedBox(height: 4),
             const SoftSectionHeader(title: 'On record'),
             SoftCard(
@@ -184,13 +231,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _heldRow('Date of Birth', p?.dateOfBirth),
+                  _heldRow('Date of birth', formatDate(p?.dateOfBirth)),
                   const Divider(height: 1, color: SoftColors.line),
-                  _heldRow('Sex', p?.sex),
+                  _heldRow('Sex', orDash(p?.sex)),
                   const Divider(height: 1, color: SoftColors.line),
-                  _heldRow('Civil Status', p?.civilStatus),
+                  _heldRow('Civil status', orDash(p?.civilStatus)),
                   const Divider(height: 1, color: SoftColors.line),
-                  _heldRow('Nationality', p?.nationality),
+                  _heldRow('Nationality', orDash(p?.nationality)),
                 ],
               ),
             ),

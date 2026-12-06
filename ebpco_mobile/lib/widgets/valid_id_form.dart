@@ -145,7 +145,7 @@ class _ValidIdFormState extends State<ValidIdForm> {
     }
     if (photo == null) {
       return SoftPillButton(
-        label: front ? 'Add photo of the front' : 'Add photo of the back',
+        label: front ? 'Add Photo of the Front' : 'Add Photo of the Back',
         kind: SoftPillKind.outline,
         icon: Icons.add_a_photo_outlined,
         onPressed: widget.enabled ? () => _pick(front: front) : null,

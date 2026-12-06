@@ -64,8 +64,9 @@ void main() {
   });
 
   test('the status chip reads in plain words', () {
-    expect(verificationStatusLabel('unsubmitted'), 'No ID yet');
-    expect(verificationStatusLabel('pending'), 'Waiting for verification');
+    // The status map's words (standards round, 6 Dec 2026, EV-09).
+    expect(verificationStatusLabel('unsubmitted'), 'Not Submitted');
+    expect(verificationStatusLabel('pending'), 'Pending');
     expect(verificationStatusLabel('verified'), 'Verified');
     expect(verificationStatusLabel('rejected'), 'ID not accepted');
   });
@@ -78,7 +79,7 @@ void main() {
         banner.body,
         'Send a photo of a valid government ID. You can prepare applications while the Municipality checks it.',
       );
-      expect(banner.action, 'Verify my account');
+      expect(banner.action, 'Verify My Account');
     });
 
     test('says to wait, with nothing to press, while the ID is checked', () {
@@ -92,7 +93,7 @@ void main() {
       final banner = verificationBanner(_v('rejected', note: 'The ID has expired.'))!;
       expect(banner.title, 'Your ID was not accepted: The ID has expired.');
       expect(banner.body, isNull);
-      expect(banner.action, 'Upload again');
+      expect(banner.action, 'Upload Again');
       expect(notAcceptedMessage(_v('rejected')), 'Your ID was not accepted.');
     });
 

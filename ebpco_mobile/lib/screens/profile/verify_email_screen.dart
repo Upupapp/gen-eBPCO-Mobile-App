@@ -120,7 +120,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 Text(email, style: SoftType.tileTitle),
                 const SizedBox(height: 14),
                 SoftPillButton(
-                  label: _codeSent ? 'Send a new code' : 'Send code',
+                  label: _codeSent ? 'Send a New Code' : 'Send Code',
                   kind: _codeSent ? SoftPillKind.outline : SoftPillKind.primary,
                   icon: Icons.mark_email_unread_outlined,
                   busy: _sending,

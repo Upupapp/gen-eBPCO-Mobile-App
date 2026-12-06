@@ -6,5 +6,5 @@
     <color name="ebpco_primary_600">#FFA5182A</color>
     <!-- SoftColors.primary (#C81E2C): the accent Android tints notices with. -->
     <color name="ebpco_primary_500">#FFC81E2C</color>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#2A62B4</color>
 </resources>

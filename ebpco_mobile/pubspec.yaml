@@ -64,14 +64,17 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 # Regenerate with `dart run flutter_launcher_icons` after changing the
-# source art. The icon is the neutral eBPCO mark (a civic building on the
-# API's default blue), never an LGU's seal: one store build serves every
-# municipality, and each LGU's own seal comes from its settings at run time.
+# source art. The icon is the official eBPCO logo (the owner's seal, the
+# gen Admin Portal's public/brand/ebpco-seal.svg) on the logo's blue,
+# never an LGU's seal: one store build serves every municipality, and each
+# LGU's own seal comes from its settings at run time. assets/launcher/ is
+# the icon source only, not bundled; the adaptive foreground keeps the logo
+# inside the 66 dp safe zone.
 flutter_launcher_icons:
-  image_path: "assets/images/ebpco_mark.png"
+  image_path: "assets/launcher/ebpco_icon.png"
   android: true
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/ebpco_mark.png"
+  adaptive_icon_background: "#2A62B4"
+  adaptive_icon_foreground: "assets/launcher/ebpco_icon_foreground.png"
   ios: true
   remove_alpha_ios: true
 

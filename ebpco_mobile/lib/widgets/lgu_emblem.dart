@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../services/lgu_service.dart';
 
-/// The neutral eBPCO mark, bundled: shown wherever the chosen LGU has set no
-/// seal of its own (and as the app icon). It is no LGU's seal: one store build
+/// The official eBPCO logo, bundled: shown wherever the chosen LGU has set no
+/// seal of its own (and the app icon). It is no LGU's seal: one store build
 /// serves every municipality, so nothing bundled may be one LGU's emblem.
 const neutralMarkAsset = 'assets/images/ebpco_mark.png';
 
 /// The chosen LGU's seal (`GET /lgu` → `seal.url`) when it set one, else the
-/// neutral eBPCO mark. Redrawn when the settings arrive; a seal that cannot be
-/// fetched falls back to the mark, never to another LGU's.
+/// eBPCO logo. Redrawn when the settings arrive; a seal that cannot be
+/// fetched falls back to the logo, never to another LGU's.
 class LguSeal extends StatelessWidget {
   final double? width;
   final double? height;

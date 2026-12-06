@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../core/api/problem.dart';
+import '../../domain/display.dart';
 import '../../domain/lgu_contact.dart';
 import '../../domain/models.dart';
 import '../../domain/permit_delivery.dart';
+import '../../domain/status_map.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/delivery_choice_form.dart';
 import '../../widgets/message_bar.dart';
@@ -145,12 +147,12 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
           TextButton(
             key: const ValueKey('delivery-received-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Not yet'),
+            child: const Text('Not Yet'),
           ),
           TextButton(
             key: const ValueKey('delivery-received-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Yes, I received it'),
+            child: const Text('Yes, I Received It'),
           ),
         ],
       ),
@@ -241,7 +243,7 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
   List<Widget> _pickupView() {
     final release = widget.release;
     return [
-      _choiceLine(Icons.storefront_outlined, pickupChoiceTitle, pickupChoiceDetail),
+      _choiceLine(Icons.storefront_outlined, StatusMap.instance.choiceLabel('receiveBy', receiveByPickup), pickupChoiceDetail),
       if (release != null && release.status == 'Ready for Release') ...[
         const SizedBox(height: 12),
         ..._claimRows(release),
@@ -272,7 +274,7 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
     final release = widget.release;
     final tracking = d.trackingNumber;
     return [
-      _choiceLine(Icons.local_shipping_outlined, deliveryChoiceTitle, null),
+      _choiceLine(Icons.local_shipping_outlined, StatusMap.instance.choiceLabel('receiveBy', receiveByDelivery), null),
       const SizedBox(height: 12),
       Container(
         key: const ValueKey('delivery-status'),
@@ -326,7 +328,7 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
       _row(
         'Deliver to',
         [
-          '${d.recipientName} · ${d.recipientMobile}',
+          '${d.recipientName} · ${formatMobile(d.recipientMobile)}',
           deliveryAddressLine(d),
           if (d.landmark != null) 'Landmark: ${d.landmark}',
         ].join('\n'),
@@ -347,7 +349,7 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
         const SizedBox(height: 14),
         SoftPillButton(
           key: const ValueKey('delivery-received'),
-          label: _confirming ? 'Confirming…' : 'I received my permit',
+          label: _confirming ? 'Confirming…' : 'I Received My Permit',
           icon: Icons.task_alt_rounded,
           busy: _confirming,
           onPressed: _confirming ? null : _confirmReceived,
@@ -360,7 +362,7 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
         if (returned)
           SoftPillButton(
             key: const ValueKey('delivery-ask-again'),
-            label: 'Ask for delivery again',
+            label: 'Ask for Delivery Again',
             icon: Icons.local_shipping_outlined,
             onPressed: _startEditing,
           )

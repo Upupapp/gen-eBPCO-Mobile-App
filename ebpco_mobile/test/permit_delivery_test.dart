@@ -5,11 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ebpco_mobile/core/api/problem.dart';
 import 'package:ebpco_mobile/domain/models.dart';
 import 'package:ebpco_mobile/domain/permit_delivery.dart';
+import 'package:ebpco_mobile/domain/status_map.dart';
 import 'package:ebpco_mobile/screens/applications/my_applications_screen.dart';
 import 'package:ebpco_mobile/screens/applications/permit_delivery_card.dart';
 import 'package:ebpco_mobile/theme/app_colors.dart';
 import 'package:ebpco_mobile/theme/app_status.dart';
 import 'package:ebpco_mobile/widgets/delivery_choice_form.dart';
+
+import 'support/sample_lgu.dart';
 
 /// Permit delivery (ebpco-api 070): pick up at the office, or delivered by
 /// courier — the same rules and words as the citizen portal.
@@ -18,10 +21,10 @@ const _address = DeliveryAddressForm(
   recipientName: 'Juan Dela Cruz',
   recipientMobile: '0917 123 4567',
   addressLine: 'Purok 3, Rizal St.',
-  barangay: 'Poblacion',
-  city: 'Castilla',
-  province: 'Sorsogon',
-  postalCode: '4713',
+  barangay: 'Taysan',
+  city: 'San Jose',
+  province: 'Batangas',
+  postalCode: '4227',
 );
 
 Map<String, dynamic> _deliveryJson(String status, [Map<String, dynamic> more = const {}]) => {
@@ -29,10 +32,10 @@ Map<String, dynamic> _deliveryJson(String status, [Map<String, dynamic> more = c
       'recipientName': 'Juan Dela Cruz',
       'recipientMobile': '09171234567',
       'addressLine': 'Purok 3, Rizal St.',
-      'barangay': 'Poblacion',
-      'city': 'Castilla',
-      'province': 'Sorsogon',
-      'postalCode': '4713',
+      'barangay': 'Taysan',
+      'city': 'San Jose',
+      'province': 'Batangas',
+      'postalCode': '4227',
       'landmark': 'Green gate',
       'requestedAt': '2026-11-03T01:00:00Z',
       ...more,
@@ -61,10 +64,10 @@ final _profile = CitizenProfile.fromJson({
   'lastName': 'Dela Cruz',
   'mobileNumber': '09171234567',
   'street': 'Purok 3, Rizal St.',
-  'barangay': 'Poblacion',
-  'city': 'Castilla',
-  'province': 'Sorsogon',
-  'postalCode': '4713',
+  'barangay': 'Taysan',
+  'city': 'San Jose',
+  'province': 'Batangas',
+  'postalCode': '4227',
 });
 
 ApplicationSummary _app(String lifecycleStatus, String applicantStatus) => ApplicationSummary.fromJson({
@@ -128,6 +131,10 @@ String _field(WidgetTester tester, String key) =>
     tester.widget<TextField>(find.byKey(ValueKey(key))).controller!.text;
 
 void main() {
+  // Addresses in town are the sample LGU preset's (San Jose, Batangas).
+  setUp(useSampleLgu);
+  tearDown(forgetSampleLgu);
+
   group('the address, by the server\'s own rules', () {
     test('a usable address has no problem; spaces and dashes in the mobile are fine', () {
       expect(deliveryAddressProblem(_address), isNull);
@@ -147,7 +154,10 @@ void main() {
             postalCode: zip ?? _address.postalCode,
           );
       expect(deliveryAddressProblem(but(name: ' J ')), 'Give the name of whoever will receive the permit.');
-      expect(deliveryAddressProblem(but(mobile: '12345')), 'Give a mobile number the courier can call (09XXXXXXXXX).');
+      expect(deliveryAddressProblem(but(mobile: '12345')), 'Give a mobile number the courier can call, like 0917 123 4567.');
+      expect(deliveryAddressProblem(but(mobile: '639171234567')), isNull, reason: 'any Philippine shape (ED-09)');
+      expect(deliveryAddressProblem(but(barangay: 'Atlantis')), 'Choose the barangay from the list of San Jose’s barangays.');
+      expect(deliveryAddressProblem(but(barangay: 'brgy. taysan')), isNull);
       expect(deliveryAddressProblem(but(line: 'ab')), 'Give the house number and street, or the purok.');
       expect(deliveryAddressProblem(but(barangay: '  ')), 'Give the barangay, city or municipality, and province.');
       expect(deliveryAddressProblem(but(zip: '471')), 'A Philippine ZIP code is four digits.');
@@ -157,9 +167,9 @@ void main() {
     test('prefilled from the profile: name, account mobile, street, barangay, city, province, ZIP', () {
       final a = addressFromProfile(_profile);
       expect(a.recipientName, 'Juan Dela Cruz');
-      expect(a.recipientMobile, '09171234567');
+      expect(a.recipientMobile, '0917 123 4567');
       expect(a.addressLine, 'Purok 3, Rizal St.');
-      expect([a.barangay, a.city, a.province, a.postalCode, a.landmark], ['Poblacion', 'Castilla', 'Sorsogon', '4713', '']);
+      expect([a.barangay, a.city, a.province, a.postalCode, a.landmark], ['Taysan', 'San Jose', 'Batangas', '4227', '']);
       expect(addressFromProfile(null).isBlank, isTrue);
     });
   });
@@ -169,6 +179,31 @@ void main() {
       expect(deliveryChoiceBody(receiveByPickup, _address), {'receiveBy': 'pickup'});
     });
 
+    test('a mobile in any shape goes as 09XXXXXXXXX; a barangay of this LGU in the list’s spelling', () {
+      const typed = DeliveryAddressForm(
+        recipientName: 'Juan Dela Cruz', recipientMobile: '+63 917-123-4567', addressLine: 'Purok 3',
+        barangay: 'brgy. santo cristo', city: 'san jose', province: 'Batangas',
+      );
+      final sent = deliveryChoiceBody(receiveByDelivery, typed)['address'] as Map;
+      expect(sent['recipientMobile'], '09171234567');
+      expect(sent['barangay'], 'Santo Cristo');
+      const away = DeliveryAddressForm(
+        recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 3',
+        barangay: 'Bagumbayan', city: 'Batangas City', province: 'Batangas',
+      );
+      expect((deliveryChoiceBody(receiveByDelivery, away)['address'] as Map)['barangay'], 'Bagumbayan');
+    });
+
+    test('before this LGU's barangays have loaded, a barangay in town is not refused', () {
+      forgetSampleLgu();
+      const typed = DeliveryAddressForm(
+        recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 3',
+        barangay: 'Taysan', city: 'San Jose', province: 'Batangas',
+      );
+      expect(deliveryAddressProblem(typed), isNull);
+      expect((deliveryChoiceBody(receiveByDelivery, typed)['address'] as Map)['barangay'], 'Taysan');
+    });
+
     test('a delivery sends the address trimmed, the mobile bare, blank optional fields as null', () {
       expect(deliveryChoiceBody(receiveByDelivery, _address), {
         'receiveBy': 'delivery',
@@ -176,10 +211,10 @@ void main() {
           'recipientName': 'Juan Dela Cruz',
           'recipientMobile': '09171234567',
           'addressLine': 'Purok 3, Rizal St.',
-          'barangay': 'Poblacion',
-          'city': 'Castilla',
-          'province': 'Sorsogon',
-          'postalCode': '4713',
+          'barangay': 'Taysan',
+          'city': 'San Jose',
+          'province': 'Batangas',
+          'postalCode': '4227',
           'landmark': null,
         },
       });
@@ -194,7 +229,7 @@ void main() {
 
       controller.receiveBy = receiveByDelivery;
       controller.recipientMobile.text = '0917';
-      expect(controller.problem, 'Give a mobile number the courier can call (09XXXXXXXXX).');
+      expect(controller.problem, 'Give a mobile number the courier can call, like 0917 123 4567.');
 
       controller.load(receiveByDelivery, addressFromDelivery(DeliveryView.fromJson(_deliveryJson('requested'))));
       expect(controller.problem, isNull);
@@ -218,7 +253,7 @@ void main() {
 
     test('the address on one line', () {
       expect(deliveryAddressLine(DeliveryView.fromJson(_deliveryJson('requested'))),
-          'Purok 3, Rizal St., Brgy. Poblacion, Castilla, Sorsogon, 4713');
+          'Purok 3, Rizal St., Brgy. Taysan, San Jose, Batangas 4227');
     });
 
     test('each delivery status in the contract\'s words, and an unknown one never blank', () {
@@ -238,7 +273,8 @@ void main() {
     test('its badge, its colour and its next step', () {
       final app = _app('Out for Delivery', 'Ready for Release');
       expect(app.statusLabel, 'Out for Delivery');
-      expect(statusStyleForLabel('Out for Delivery').background, AppColors.info100);
+      expect(app.statusEntry, const StatusEntry('Out for Delivery', StatusColour.blue));
+      expect(statusStyleOf(app.statusEntry.colour).background, AppColors.info100);
       expect(LifecycleStatus.outForDelivery.nextStep, 'Your permit is on its way by courier. Confirm here when you receive it.');
       expect(app.isClosed, isFalse);
     });
@@ -280,8 +316,10 @@ void main() {
       await _tapKey(tester, 'receive-by-delivery');
       expect(find.text(deliveryFeeNote), findsOneWidget);
       expect(_field(tester, 'delivery-recipient-name'), 'Juan Dela Cruz');
-      expect(_field(tester, 'delivery-recipient-mobile'), '09171234567');
-      expect(_field(tester, 'delivery-city'), 'Castilla');
+      expect(_field(tester, 'delivery-recipient-mobile'), '0917 123 4567');
+      expect(_field(tester, 'delivery-city'), 'San Jose');
+      expect(find.descendant(of: find.byKey(const ValueKey('delivery-barangay')), matching: find.text('Taysan')),
+          findsOneWidget, reason: 'in this LGU's town the barangay is chosen from its list');
 
       await tester.enterText(find.byKey(const ValueKey('delivery-landmark')), 'Green gate');
       await _tapKey(tester, 'delivery-save');
@@ -290,7 +328,7 @@ void main() {
       expect(sent.single['receiveBy'], 'delivery');
       expect((sent.single['address'] as Map)['landmark'], 'Green gate');
       expect(find.text('Delivery requested'), findsOneWidget);
-      expect(find.text('Saved. Your permit will be delivered by courier to Castilla.'), findsOneWidget);
+      expect(find.text('Saved. Your permit will be delivered by courier to San Jose.'), findsOneWidget);
       expect(find.byKey(const ValueKey('delivery-change')), findsOneWidget);
     });
 
@@ -301,7 +339,23 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('delivery-recipient-mobile')), '12345');
       await _tapKey(tester, 'delivery-save');
 
-      expect(find.text('Give a mobile number the courier can call (09XXXXXXXXX).'), findsOneWidget);
+      expect(find.text('Give a mobile number the courier can call, like 0917 123 4567.'), findsOneWidget);
+    });
+
+    testWidgets('outside this LGU's town the barangay is typed; the ZIP takes digits only', (tester) async {
+      await tester.pumpWidget(_Host(initial: _pickup, save: _neverSave, confirm: _neverConfirm));
+      await _tapKey(tester, 'delivery-change');
+      await _tapKey(tester, 'receive-by-delivery');
+      expect(find.byWidgetPredicate((w) => w is DropdownButtonFormField<String> && w.key == const ValueKey('delivery-barangay')),
+          findsOneWidget);
+
+      await tester.enterText(find.byKey(const ValueKey('delivery-city')), 'Batangas City');
+      await tester.pump();
+      expect(find.byWidgetPredicate((w) => w is TextField && w.key == const ValueKey('delivery-barangay')), findsOneWidget);
+
+      await tester.enterText(find.byKey(const ValueKey('delivery-postal-code')), '47a1');
+      await tester.pump();
+      expect(_field(tester, 'delivery-postal-code'), '471');
     });
 
     testWidgets('the server refusing the address says why, under the form', (tester) async {
@@ -356,12 +410,12 @@ void main() {
       // "Not yet" changes nothing.
       await _tapKey(tester, 'delivery-received');
       expect(find.text('Confirm that you received permit BP-2026-0001?'), findsOneWidget);
-      await tester.tap(find.text('Not yet'));
+      await tester.tap(find.text('Not Yet'));
       await tester.pumpAndSettle();
       expect(confirmed, 0);
 
       await _tapKey(tester, 'delivery-received');
-      await tester.tap(find.text('Yes, I received it'));
+      await tester.tap(find.text('Yes, I Received It'));
       await tester.pumpAndSettle();
       expect(confirmed, 1);
       expect(received?.lifecycleStatus, 'Completed');
@@ -383,7 +437,7 @@ void main() {
           'status': 'Ready for Release',
           'method': null,
           'releasedAt': null,
-          'claimLocation': 'Office of the Municipal Engineer, Castilla Town Hall',
+          'claimLocation': 'Office of the Municipal Engineer, San Jose Town Hall',
           'officeHours': 'Monday to Friday, 8:00 AM to 5:00 PM',
         }),
         save: _neverSave,
@@ -392,7 +446,7 @@ void main() {
 
       expect(find.text('The courier brought it back to the office'), findsOneWidget);
       expect(find.text('Nobody was home after three tries.'), findsOneWidget);
-      expect(find.text('Office of the Municipal Engineer, Castilla Town Hall'), findsOneWidget);
+      expect(find.text('Office of the Municipal Engineer, San Jose Town Hall'), findsOneWidget);
       expect(find.text('Monday to Friday, 8:00 AM to 5:00 PM'), findsOneWidget);
       expect(find.text(deliveryFeeNote), findsOneWidget);
 

@@ -1,6 +1,8 @@
-import 'package:intl/intl.dart';
-
+import 'dates.dart';
+import 'display.dart';
+import 'lgu_place.dart';
 import 'models.dart';
+import 'property_address.dart';
 
 /// Permit delivery (ebpco-api 070, owner request 2026-11-03) — the citizen
 /// portal's `core/domain/permit-delivery.ts`, ported.
@@ -186,20 +188,24 @@ class PermitDeliveryState {
   }
 }
 
-final _mobile = RegExp(r'^(09\d{9}|\+639\d{9})$');
-final _spacesAndDashes = RegExp(r'[\s-]');
 
 /// The server's `addressProblem`: why this address cannot be used, in the
 /// citizen's words, or null.
 String? deliveryAddressProblem(DeliveryAddressForm address) {
   bool blank(String value) => value.trim().isEmpty;
   if (address.recipientName.trim().length < 2) return 'Give the name of whoever will receive the permit.';
-  if (!_mobile.hasMatch(address.recipientMobile.replaceAll(_spacesAndDashes, ''))) {
-    return 'Give a mobile number the courier can call (09XXXXXXXXX).';
+  // Any way a Philippine mobile is written (ED-09); sent as 09XXXXXXXXX.
+  if (normaliseMobile(address.recipientMobile) == null) {
+    return 'Give a mobile number the courier can call, like 0917 123 4567.';
   }
   if (address.addressLine.trim().length < 3) return 'Give the house number and street, or the purok.';
   if (blank(address.barangay) || blank(address.city) || blank(address.province)) {
     return 'Give the barangay, city or municipality, and province.';
+  }
+  // Inside this LGU's town the barangay is one of its own (ED-15); elsewhere it is
+  // whatever the citizen's own address says.
+  if (barangayFromList(address.city) && lguBarangayNamed(address.barangay) == null) {
+    return 'Choose the barangay from the list of $lguCity’s barangays.';
   }
   if (!blank(address.postalCode) && !RegExp(r'^[0-9]{4}$').hasMatch(address.postalCode.trim())) {
     return 'A Philippine ZIP code is four digits.';
@@ -212,7 +218,7 @@ DeliveryAddressForm addressFromProfile(CitizenProfile? profile) {
   if (profile == null) return const DeliveryAddressForm();
   return DeliveryAddressForm(
     recipientName: profile.fullName,
-    recipientMobile: profile.mobileNumber ?? '',
+    recipientMobile: _mobileInForm(profile.mobileNumber),
     addressLine: profile.street ?? '',
     barangay: profile.barangay ?? '',
     city: profile.city ?? '',
@@ -225,7 +231,7 @@ DeliveryAddressForm addressFromProfile(CitizenProfile? profile) {
 /// to ask again after a return).
 DeliveryAddressForm addressFromDelivery(DeliveryView delivery) => DeliveryAddressForm(
       recipientName: delivery.recipientName,
-      recipientMobile: delivery.recipientMobile,
+      recipientMobile: _mobileInForm(delivery.recipientMobile),
       addressLine: delivery.addressLine,
       barangay: delivery.barangay,
       city: delivery.city,
@@ -233,6 +239,9 @@ DeliveryAddressForm addressFromDelivery(DeliveryView delivery) => DeliveryAddres
       postalCode: delivery.postalCode ?? '',
       landmark: delivery.landmark ?? '',
     );
+
+/// A stored mobile as the form shows it: "0917 123 4567".
+String _mobileInForm(String? mobile) => normaliseMobile(mobile) == null ? (mobile ?? '') : formatMobile(mobile);
 
 /// The PUT body for this choice; blank optional fields go as null.
 Map<String, dynamic> deliveryChoiceBody(String receiveBy, DeliveryAddressForm address) {
@@ -242,9 +251,11 @@ Map<String, dynamic> deliveryChoiceBody(String receiveBy, DeliveryAddressForm ad
     'receiveBy': receiveByDelivery,
     'address': {
       'recipientName': address.recipientName.trim(),
-      'recipientMobile': address.recipientMobile.replaceAll(_spacesAndDashes, ''),
+      'recipientMobile': normaliseMobile(address.recipientMobile) ?? address.recipientMobile.trim(),
       'addressLine': address.addressLine.trim(),
-      'barangay': address.barangay.trim(),
+      'barangay': isLguCity(address.city)
+          ? lguBarangayNamed(address.barangay) ?? address.barangay.trim()
+          : address.barangay.trim(),
       'city': address.city.trim(),
       'province': address.province.trim(),
       'postalCode': optional(address.postalCode),
@@ -253,30 +264,18 @@ Map<String, dynamic> deliveryChoiceBody(String receiveBy, DeliveryAddressForm ad
   };
 }
 
-final _dayFormat = DateFormat('MMM d, yyyy');
+/// A YYYY-MM-DD day, read as a calendar day: "Nov 3, 2026" ([formatDate]).
+String formatDeliveryDay(String? day) => formatDate(day);
 
-/// A YYYY-MM-DD day as the app writes dates, read as a calendar day (not
-/// midnight UTC, which is the day before in some time zones).
-String formatDeliveryDay(String? day) {
-  if (day == null || day.isEmpty) return '—';
-  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(day);
-  if (match == null) return day;
-  return _dayFormat.format(DateTime(int.parse(match[1]!), int.parse(match[2]!), int.parse(match[3]!)));
-}
-
-String _formatInstant(String iso) {
-  final when = DateTime.tryParse(iso)?.toLocal();
-  return when == null ? iso : _dayFormat.format(when);
-}
-
-/// The address on one line: street, barangay, city, province, ZIP.
-String deliveryAddressLine(DeliveryView d) => [
-      d.addressLine,
-      d.barangay.trim().isEmpty ? '' : 'Brgy. ${d.barangay.trim()}',
-      d.city,
-      d.province,
-      d.postalCode ?? '',
-    ].map((part) => part.trim()).where((part) => part.isNotEmpty).join(', ');
+/// The address on one line: "Purok 3, Brgy. Aguila, San Jose, Batangas
+/// 4227" ([addressText]).
+String deliveryAddressLine(DeliveryView d) => addressText(
+      street: d.addressLine,
+      barangay: d.barangay,
+      city: d.city,
+      province: d.province,
+      postalCode: d.postalCode,
+    );
 
 /// Where the delivery stands, for the citizen: a heading and a sentence. The
 /// contract's own meanings; a status the server adds later reads as a
@@ -289,7 +288,7 @@ String deliveryAddressLine(DeliveryView d) => [
         ),
       'delivered' => (title: 'The courier delivered it', detail: 'Please confirm that you received it.'),
       'received' => (
-          title: delivery.receivedAt != null ? 'Received on ${_formatInstant(delivery.receivedAt!)}' : 'Received',
+          title: delivery.receivedAt != null ? 'Received on ${formatDate(delivery.receivedAt)}' : 'Received',
           detail: 'You confirmed you received your permit. This application is complete.',
         ),
       'closed' => (title: 'Delivered', detail: 'Closed by the office from the courier’s proof of delivery.'),

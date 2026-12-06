@@ -60,6 +60,11 @@ bool isLguCity(String? city) {
   return folded == town || folded == 'municipalityof$town' || folded == _foldTown(LguService.instance.officialName);
 }
 
+/// The barangay of an address in [city] is chosen from this LGU's list: the
+/// town is this LGU's and its barangays have loaded. Until they have, the box
+/// stays free text and the server checks it.
+bool barangayFromList(String? city) => isLguCity(city) && lguBarangays.isNotEmpty;
+
 const List<String> nationalities = [
   'American', 'Australian', 'Bangladeshi', 'British', 'Bruneian', 'Burmese', 'Cambodian', 'Canadian',
   'Chinese', 'Emirati', 'Filipino', 'French', 'German', 'Indian', 'Indonesian', 'Italian', 'Japanese',

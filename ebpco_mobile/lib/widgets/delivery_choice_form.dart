@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../domain/display.dart';
+import '../domain/lgu_place.dart';
 import '../domain/permit_delivery.dart';
+import '../domain/status_map.dart';
+import '../services/lgu_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../theme/soft_widget.dart';
@@ -91,8 +96,9 @@ class DeliveryChoiceController extends ChangeNotifier {
 /// Review step and the application page's Change, so both ask the same thing
 /// in the same words.
 ///
-/// The address is anywhere a courier can reach, not only Castilla, so every
-/// field is free text.
+/// The address is anywhere a courier can reach, not only this LGU's town, so
+/// every field is free text, except the barangay of an address in this LGU's
+/// town: one of its own barangays, from a list (ED-15).
 class DeliveryChoiceForm extends StatelessWidget {
   final DeliveryChoiceController controller;
 
@@ -135,6 +141,7 @@ class DeliveryChoiceForm extends StatelessWidget {
     TextInputType? keyboardType,
     int? maxLength,
     Iterable<String>? autofillHints,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -148,6 +155,7 @@ class DeliveryChoiceForm extends StatelessWidget {
             keyboardType: keyboardType,
             maxLength: maxLength,
             autofillHints: autofillHints,
+            inputFormatters: inputFormatters,
             textCapitalization: keyboardType == null ? TextCapitalization.words : TextCapitalization.none,
             style: SoftType.field,
             onChanged: (_) => onEdited?.call(),
@@ -158,10 +166,44 @@ class DeliveryChoiceForm extends StatelessWidget {
     );
   }
 
+  /// The barangay: this LGU's list when the city is its town (and the list
+  /// has loaded), else free text.
+  Widget _barangayField() {
+    if (!barangayFromList(controller.city.text)) {
+      return _field('Barangay', controller.barangay, key: 'delivery-barangay', maxLength: 120);
+    }
+    final chosen = lguBarangayNamed(controller.barangay.text);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SoftFieldLabel('Barangay'),
+          KeyedSubtree(
+            key: ValueKey('delivery-barangay-shown-$chosen'),
+            child: DropdownButtonFormField<String>(
+              key: const ValueKey('delivery-barangay'),
+              initialValue: chosen,
+              isExpanded: true,
+              hint: const Text('Choose your barangay'),
+              items: [for (final b in lguBarangays) DropdownMenuItem(value: b, child: Text(b))],
+              onChanged: (value) {
+                controller.barangay.text = value ?? '';
+                onEdited?.call();
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      // The city too: typing this LGU's town turns the barangay into the list,
+      // as does the list arriving (GET /lgu/barangays).
+      listenable: Listenable.merge([controller, controller.city, StatusMap.instance, LguService.instance]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -170,7 +212,7 @@ class DeliveryChoiceForm extends StatelessWidget {
           SoftChoiceCard(
             key: const ValueKey('receive-by-pickup'),
             icon: Icons.storefront_outlined,
-            title: pickupChoiceTitle,
+            title: StatusMap.instance.choiceLabel('receiveBy', receiveByPickup),
             subtitle: pickupChoiceDetail,
             selected: !controller.isDelivery,
             onTap: () => _choose(receiveByPickup),
@@ -179,7 +221,7 @@ class DeliveryChoiceForm extends StatelessWidget {
           SoftChoiceCard(
             key: const ValueKey('receive-by-delivery'),
             icon: Icons.local_shipping_outlined,
-            title: deliveryChoiceTitle,
+            title: StatusMap.instance.choiceLabel('receiveBy', receiveByDelivery),
             subtitle: deliveryChoiceDetail,
             selected: controller.isDelivery,
             onTap: () => _choose(receiveByDelivery),
@@ -214,7 +256,7 @@ class DeliveryChoiceForm extends StatelessWidget {
               'Mobile number',
               controller.recipientMobile,
               key: 'delivery-recipient-mobile',
-              hint: '09XXXXXXXXX',
+              hint: mobileHint,
               helper: 'The courier calls this number.',
               keyboardType: TextInputType.phone,
               maxLength: 20,
@@ -227,14 +269,14 @@ class DeliveryChoiceForm extends StatelessWidget {
               maxLength: 300,
               autofillHints: const [AutofillHints.streetAddressLine1],
             ),
-            _field('Barangay', controller.barangay, key: 'delivery-barangay', maxLength: 120),
             _field(
-              'City / Municipality',
+              'City / municipality',
               controller.city,
               key: 'delivery-city',
               maxLength: 120,
               autofillHints: const [AutofillHints.addressCity],
             ),
+            _barangayField(),
             _field(
               'Province',
               controller.province,
@@ -249,6 +291,7 @@ class DeliveryChoiceForm extends StatelessWidget {
               hint: 'e.g. 4713',
               keyboardType: TextInputType.number,
               maxLength: 4,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               autofillHints: const [AutofillHints.postalCode],
             ),
             _field(

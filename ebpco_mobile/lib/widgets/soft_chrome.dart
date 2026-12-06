@@ -304,7 +304,17 @@ class SoftFilterChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(SoftRadius.pill),
             border: Border.all(color: selected ? SoftColors.primary : SoftColors.line),
           ),
-          child: Text(label, style: SoftType.chip.copyWith(color: selected ? SoftColors.white : SoftColors.ink)),
+          // One line, shrunk to fit: in a row of three equal chips on a narrow
+          // phone "Amendment" broke as "Amendmen / t" (390 px, 30 Nov 2026).
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: SoftType.chip.copyWith(color: selected ? SoftColors.white : SoftColors.ink),
+            ),
+          ),
         ),
       ),
     );

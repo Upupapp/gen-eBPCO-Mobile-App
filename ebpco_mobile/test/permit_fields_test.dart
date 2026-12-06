@@ -18,7 +18,7 @@ import 'package:ebpco_mobile/screens/applications/permit_document_screen.dart';
 /// ("one field map"), which the Admin Portal's preview spec pins too: a label
 /// changed in one place fails here until the app and both portals agree.
 const _businessPermitLabels = [
-  'Permit No.', 'Application No.', 'Date issued', 'Valid until',
+  'Permit No.', 'Application no.', 'Date issued', 'Valid until',
   'Owner / Permittee name', 'Business name', 'Contact number', 'Address',
   'Location',
   'Application type', 'Date applied',
@@ -28,7 +28,7 @@ const _businessPermitLabels = [
 ApplicationSummary _app({
   String applyingAs = 'business',
   String? businessName = "Juan's Eatery",
-  String? location = '10 Rizal Street, Bonga, Castilla, Sorsogon',
+  String? location = '10 Rizal Street, Aguila, San Jose, Batangas',
   Map<String, dynamic> form = const {},
   String paymentStatus = 'Paid',
   bool withOrder = true,
@@ -74,9 +74,9 @@ final _owner = CitizenProfile.fromJson(const {
   'lastName': 'Dela Cruz',
   'mobileNumber': '09171234567',
   'street': '10 Rizal Street',
-  'barangay': 'Bonga',
-  'city': 'Castilla',
-  'province': 'Sorsogon',
+  'barangay': 'Aguila',
+  'city': 'San Jose',
+  'province': 'Batangas',
 });
 
 PermitDocumentContent _content(
@@ -135,8 +135,8 @@ void main() {
       final c = _content();
       expect(_value(c.owner, 'Owner / Permittee name'), 'Juan Dela Cruz');
       expect(_value(c.owner, 'Business name'), "Juan's Eatery");
-      expect(_value(c.owner, 'Address'), '10 Rizal Street, Bonga, Castilla, Sorsogon');
-      expect(c.property, [('Location', '10 Rizal Street, Bonga, Castilla, Sorsogon')]);
+      expect(_value(c.owner, 'Address'), '10 Rizal Street, Barangay Aguila, San Jose, Batangas');
+      expect(c.property, [('Location', '10 Rizal Street, Aguila, San Jose, Batangas')]);
       expect(_value(c.facts, 'Date issued'), 'Nov 4, 2026');
       expect(_value(c.facts, 'Valid until'), 'Nov 4, 2027');
       expect(_value(c.project, 'Application type'), 'New');
@@ -177,13 +177,13 @@ void main() {
         'issuedDate': '2026-11-04',
         'conditions': const [],
         'ownerName': 'Juan P. Dela Cruz',
-        'ownerAddress': '5 Mabini Street, Poblacion, Castilla, Sorsogon',
+        'ownerAddress': '5 Mabini Street, Taysan, San Jose, Batangas',
         'ownerContact': null,
       });
-      expect(kept.keptOwner, (name: 'Juan P. Dela Cruz', address: '5 Mabini Street, Poblacion, Castilla, Sorsogon', contact: null));
+      expect(kept.keptOwner, (name: 'Juan P. Dela Cruz', address: '5 Mabini Street, Taysan, San Jose, Batangas', contact: null));
       final printed = _content(permit: kept).owner;
       expect(_value(printed, 'Owner / Permittee name'), 'Juan P. Dela Cruz');
-      expect(_value(printed, 'Address'), '5 Mabini Street, Poblacion, Castilla, Sorsogon');
+      expect(_value(printed, 'Address'), '5 Mabini Street, Taysan, San Jose, Batangas');
       // Nothing on file when issued reads so, never the profile's current number.
       expect(_value(printed, 'Contact number'), 'Not on file');
 
@@ -191,8 +191,8 @@ void main() {
       expect(_permit().keptOwner, isNull);
       final fallback = _content().owner;
       expect(_value(fallback, 'Owner / Permittee name'), 'Juan Dela Cruz');
-      expect(_value(fallback, 'Contact number'), '09171234567');
-      expect(_value(fallback, 'Address'), '10 Rizal Street, Bonga, Castilla, Sorsogon');
+      expect(_value(fallback, 'Contact number'), '0917 123 4567');
+      expect(_value(fallback, 'Address'), '10 Rizal Street, Barangay Aguila, San Jose, Batangas');
     });
 
     testWidgets('on a phone the permit reflows and scrolls: nothing cut off, every label readable', (tester) async {
@@ -209,7 +209,7 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       // Nothing laid out wider than the screen.
-      final right = tester.getTopRight(find.text('10 Rizal Street, Bonga, Castilla, Sorsogon').first).dx;
+      final right = tester.getTopRight(find.text('10 Rizal Street, Aguila, San Jose, Batangas').first).dx;
       expect(right, lessThanOrEqualTo(390));
       expect(find.text(noConditionsNote), findsOneWidget);
       expect(find.text('Signed copy available at the release desk'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
       expect(
         PaymentDocumentText.receiptFooter(verified: true, method: 'GCash', reference: 'GC-TEST-AB12', orNumber: 'OR-1'),
         'This is an electronic copy of an Official Receipt recorded by the Municipality of Castilla, Sorsogon. '
-        'Paid online through GCash, ref GC-TEST-AB12; Official Receipt No. OR-1 recorded by the Cashier.',
+        'Paid online through GCash, ref GC-TEST-AB12; OR no. OR-1 recorded by the Cashier.',
       );
       expect(
         PaymentDocumentText.receiptFooter(verified: true, method: 'Onsite', reference: 'OR 1', orNumber: 'OR-1'),

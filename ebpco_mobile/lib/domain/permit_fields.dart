@@ -15,6 +15,7 @@ library;
 
 import 'assessment_view.dart';
 import 'dates.dart';
+import 'display.dart';
 import 'lgu_contact.dart';
 import 'models.dart';
 import 'occupancy.dart';
@@ -23,7 +24,7 @@ import 'reviewing_office.dart';
 
 abstract final class PermitLabels {
   static const permitNo = 'Permit No.';
-  static const applicationNo = 'Application No.';
+  static const applicationNo = 'Application no.';
   static const dateIssued = 'Date issued';
   static const validUntil = 'Valid until';
   static const ownerName = 'Owner / Permittee name';
@@ -125,7 +126,7 @@ class PermitDocumentContent {
   final String number;
   final bool numberPending;
 
-  /// Application No., Date issued, Valid until.
+  /// Application no., Date issued, Valid until.
   final List<(String, String)> facts;
   final List<(String, String)> owner;
   final List<(String, String)> property;
@@ -183,12 +184,13 @@ PermitDocumentContent permitDocumentContent({
   // As issued when the server kept it (migration 073); the account otherwise.
   final kept = permit?.keptOwner;
   final fullName = kept != null ? kept.name : owner?.fullName;
-  final contact = kept != null ? kept.contact : owner?.mobileNumber;
+  // An account's mobile prints "0917 123 4567", its barangay "Barangay X" (as new permits keep them).
+  final contact = kept != null ? kept.contact : (owner?.mobileNumber == null ? null : formatMobile(owner!.mobileNumber));
   final address = kept != null
       ? kept.address
       : owner == null
           ? null
-          : addressLine([owner.street, owner.barangay, owner.city, owner.province]);
+          : addressText(street: owner.street, barangay: owner.barangay, city: owner.city, province: owner.province, paper: true);
 
   return PermitDocumentContent(
     office: office,
@@ -197,7 +199,8 @@ PermitDocumentContent permitDocumentContent({
     numberPending: !issued,
     facts: [
       (PermitLabels.applicationNo, app.displayReference),
-      (PermitLabels.dateIssued, permit == null ? 'Not yet assigned' : formatDate(permit.issuedDate)),
+      // The paper's date, "December 6, 2026" (owner, EV-21), from the server.
+      (PermitLabels.dateIssued, permit == null ? 'Not yet assigned' : permit.issuedDayOnPaper),
       (
         PermitLabels.validUntil,
         permitValidUntil(issued: issued, permitType: app.permitType, expiresOn: permit?.expiresOn),
@@ -216,7 +219,7 @@ PermitDocumentContent permitDocumentContent({
     ],
     project: [
       (PermitLabels.applicationType, app.applicationAction),
-      (PermitLabels.dateApplied, app.dateSubmitted != null ? formatDate(app.dateSubmitted!) : 'Pending'),
+      (PermitLabels.dateApplied, app.dateSubmitted != null ? formatDate(app.dateSubmitted) : 'Pending'),
       // As filed (ebpco-api 071); left out when absent.
       if (occupancyLabelOf(app.form) case final use?) (PermitLabels.occupancy, use),
       if (permit?.scope case final scope? when scope.trim().isNotEmpty) (PermitLabels.scope, scope.trim()),
@@ -273,7 +276,7 @@ abstract final class PaymentDocumentText {
   }) {
     if (verified && method == 'GCash') {
       return 'This is an electronic copy of an Official Receipt recorded by the Municipality of Castilla, Sorsogon. '
-          'Paid online through GCash, ref $reference; Official Receipt No. $orNumber recorded by the '
+          'Paid online through GCash, ref $reference; OR no. $orNumber recorded by the '
           '${municipalTreasurer.cashierLabel}.';
     }
     if (verified) {

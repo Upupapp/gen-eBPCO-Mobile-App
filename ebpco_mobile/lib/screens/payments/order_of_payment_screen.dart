@@ -90,12 +90,12 @@ class _OrderOfPaymentScreenState extends State<OrderOfPaymentScreen> {
           PaperHeader(office: reviewingOfficeFor(app.permitType)),
           PaperTitle(title: 'Order of Payment', subtitle: app.permitType),
           PaperNumberBlock(
-            label: 'Order No.',
+            label: 'Order no.',
             value: order.number,
             facts: [
-              ('Application No.', app.displayReference),
+              (PermitLabels.applicationNo, app.displayReference),
               ('Date issued', formatDate(order.assessedAt)),
-              ('Pay on or before', order.dueDate != null ? formatDate(order.dueDate!) : 'Not set by the office'),
+              ('Pay on or before', order.dueDate != null ? formatDate(order.dueDate) : 'Not set by the office'),
             ],
           ),
           PaperSection(

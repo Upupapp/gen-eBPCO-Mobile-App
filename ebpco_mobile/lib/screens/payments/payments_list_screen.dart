@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/assessment_view.dart';
+import '../../domain/dates.dart';
+import '../../domain/display.dart';
 import '../../domain/models.dart';
 import '../../domain/payment_history.dart';
+import '../../domain/status_map.dart';
 import '../../services/applications_service.dart';
 import '../../services/live_updates.dart';
 import '../../theme/soft_widget.dart';
@@ -21,10 +23,8 @@ import 'payment_receipt_screen.dart';
 // Every screen that shows money reads it from here, as before; the formatter lives with the assessment.
 export '../../domain/assessment_view.dart' show pesos;
 
-String _day(String iso) {
-  final when = DateTime.tryParse(iso)?.toLocal();
-  return when == null ? iso : DateFormat('MMM d, yyyy').format(when);
-}
+/// The Manila day (EV-04), the app's one date format.
+String _day(String iso) => formatDate(iso);
 
 /// One payment sent, with the application it was for.
 class _HistoryItem {
@@ -395,7 +395,7 @@ class _SummaryCard extends StatelessWidget {
           Text(
             toPayCount == 0
                 ? 'Nothing to pay right now.'
-                : '$toPayCount Order${toPayCount == 1 ? '' : 's'} of Payment waiting for payment',
+                : '${plural(toPayCount, 'Order of Payment', 'Orders of Payment')} waiting for payment',
             style: SoftType.tileSub.copyWith(color: _soft),
           ),
           const SizedBox(height: 14),
@@ -537,17 +537,23 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final order = application.orderOfPayment!;
     final overdue = application.paymentStatus == 'Overdue';
+    // The status map's words and colours (ED-33/34): a refused payment reads Rejected.
+    final map = StatusMap.instance;
     final (label, tone) = switch (state) {
-      OrderState.rejected => ('Payment Rejected', SoftStatusTone.danger),
-      OrderState.awaiting => (overdue ? 'Overdue' : 'Awaiting Payment', overdue ? SoftStatusTone.danger : SoftStatusTone.pending),
-      OrderState.verifying => ('Pending Verification', SoftStatusTone.pending),
-      OrderState.paid => ('Paid', SoftStatusTone.verified),
+      OrderState.rejected => (map.entry(StatusFamily.payment, 'Rejected').label, softToneOf(map.entry(StatusFamily.payment, 'Rejected').colour)),
+      OrderState.awaiting when overdue =>
+        (map.entry(StatusFamily.payment, 'Overdue').label, softToneOf(map.entry(StatusFamily.payment, 'Overdue').colour)),
+      // The citizen's word for an Order of Payment not yet paid, as on the application's pill.
+      OrderState.awaiting => ('Awaiting Payment', SoftStatusTone.pending),
+      OrderState.verifying =>
+        (map.entry(StatusFamily.payment, 'Pending Verification').label, softToneOf(map.entry(StatusFamily.payment, 'Pending Verification').colour)),
+      OrderState.paid => (map.entry(StatusFamily.payment, 'Paid').label, softToneOf(map.entry(StatusFamily.payment, 'Paid').colour)),
     };
     final canPay = state == OrderState.awaiting || state == OrderState.rejected;
     final meta = [
-      'Order No. ${order.number}',
+      'Order no. ${order.number}',
       'Issued ${_day(order.assessedAt)}',
-      if (canPay && order.dueDate != null) 'Due ${_day(order.dueDate!)}',
+      if (canPay && order.dueDate != null) 'Due ${formatDate(order.dueDate)}',
     ].join(' · ');
 
     return SoftCard(
@@ -693,7 +699,14 @@ class _HistoryRow extends StatelessWidget {
                   SoftStatusPill(label: view.label, tone: _toneOf(view.tone)),
                   const SizedBox(height: 6),
                   Text(
-                    '${item.application.referenceNumber} · $method · Ref. ${item.entry.referenceNumber}',
+                    [
+                      item.application.referenceNumber,
+                      method,
+                      'Ref. ${item.entry.referenceNumber}',
+                      // The day paid and the bank's reference, when given (owner, ED-25/ED-30).
+                      if (item.entry.paidOn != null) 'paid ${formatDate(item.entry.paidOn)}',
+                      if (item.entry.bankReference != null) 'bank ref. ${item.entry.bankReference}',
+                    ].join(' · '),
                     style: SoftType.cellLabel.copyWith(fontSize: 12.5),
                   ),
                   if (view.detail.isNotEmpty) ...[
@@ -732,7 +745,7 @@ class _NoMatch extends StatelessWidget {
         children: [
           Text('Nothing matches this filter.', style: SoftType.body),
           const SizedBox(height: 8),
-          TextButton(onPressed: onShowAll, child: const Text('Show all')),
+          TextButton(onPressed: onShowAll, child: const Text('Show All')),
         ],
       ),
     );

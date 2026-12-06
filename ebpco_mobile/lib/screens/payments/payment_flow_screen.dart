@@ -3,17 +3,19 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/dates.dart';
 import '../../domain/lgu_contact.dart';
 import '../../domain/models.dart';
 import '../../domain/payment_methods.dart';
+import '../../domain/status_map.dart';
 import '../../domain/upload_file.dart';
 import '../../services/applications_service.dart';
+import '../../services/status_map_loader.dart';
 import '../../services/upload_limits.dart';
 import '../../theme/app_status.dart';
 import '../../theme/app_typography.dart';
@@ -41,6 +43,11 @@ const _checkoutNotOpened = 'The GCash checkout could not be opened. Please try a
 /// total, never anything typed here, and `referenceNumber` is derived
 /// (the proof's filename for Bank Transfer, an ONSITE-timestamp
 /// otherwise) rather than a field a citizen fills in.
+///
+/// The date paid is the citizen's (owner, ED-25: kept by the server), a
+/// real day no later than today in Manila; a bank transfer may also carry the
+/// bank's own reference number (owner, ED-30), sent only to a server that
+/// has the field (the status map says).
 ///
 /// The methods are the ones the LGU accepts right now (`GET /payment-methods`,
 /// ebpco-api 071; Onsite alone when that cannot be read; never Bank Transfer
@@ -80,6 +87,12 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
   /// onsite payment; optional, the Cashier records the authoritative one.
   final _orNumber = TextEditingController();
 
+  /// The bank's own reference number for a bank transfer (optional).
+  final _bankReference = TextEditingController();
+
+  /// The day the citizen paid: today in Manila unless they pick an earlier one.
+  DateTime _paidOn = manilaTodayDate();
+
   static const _bankPublished = defaultBankInfo != null;
 
   /// Until the server answers, what this screen always had.
@@ -110,11 +123,14 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
+    // Whether the server takes a bank reference (the status map says).
+    StatusMapLoader.instance.ensure();
   }
 
   @override
   void dispose() {
     _orNumber.dispose();
+    _bankReference.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -272,7 +288,7 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
                 maxLength: 40,
                 autocorrect: false,
                 decoration: InputDecoration(
-                  labelText: 'OR number on your receipt (optional)',
+                  labelText: 'OR no. on your receipt (optional)',
                   helperText: "Leave it blank if you don't have it. The ${municipalTreasurer.cashierLabel} records it "
                       'when verifying.',
                   helperMaxLines: 3,
@@ -317,13 +333,18 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
         )).documentId;
       }
       final reference = _method == paymentMethodBankTransfer ? _proofFileName! : onsitePaymentReference(_orNumber.text);
+      final bankReference = _bankReference.text.trim();
       final result = await _api.submitPayment(
         applicationId: widget.applicationId,
         referenceNumber: reference,
         method: _method,
-        paidOn: DateTime.now().toIso8601String().substring(0, 10),
+        // The day picked, never after today in Manila (the server refuses a later one).
+        paidOn: paidOnToSend(_paidOn),
         amountCentavos: order.totalCentavos,
         proofDocumentId: proofDocumentId,
+        bankReference: _method == paymentMethodBankTransfer && bankReference.isNotEmpty && StatusMap.instance.fromServer
+            ? bankReference
+            : null,
       );
       if (!mounted) return;
       context.read<ApplicationsService>().refresh();
@@ -397,7 +418,7 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const SoftSectionHeader(title: 'Payment Method'),
+                    const SoftSectionHeader(title: 'Payment method'),
                     // The methods the LGU accepts right now (ebpco-api 071).
                     // Bank Transfer is offered only once the Municipality
                     // publishes a deposit account (QA TC-25).
@@ -422,6 +443,11 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
                       _gcashSection(order)
                     else
                       _onsiteSection(),
+                    // GCash records its own day; the others ask (owner, ED-25).
+                    if (_method != paymentMethodGcash && (_method == paymentMethodOnsite || _bankPublished)) ...[
+                      const SizedBox(height: 16),
+                      _paidOnField(order),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 14),
                       Text(_error!, style: AppTypography.error),
@@ -449,7 +475,7 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
   /// so. Verified by the Cashier like any payment.
   Widget _gcashSection(OrderOfPayment order) {
     final checkout = _checkout;
-    final until = checkout == null ? null : DateTime.tryParse(checkout.expiresAt)?.toLocal();
+    final until = checkout == null ? null : DateTime.tryParse(checkout.expiresAt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -493,7 +519,7 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
                 Text(
                   'The checkout opened in your browser (ref. ${checkout.reference}). Pay there, then come back to '
                   'the app: this page checks the payment when you return.'
-                  '${until == null ? '' : ' The checkout is open until ${DateFormat('h:mm a').format(until)}.'}'
+                  '${until == null ? '' : ' The checkout is open until ${formatTime(until)}.'}'
                   ' Closed it? Tap Pay with GCash again.',
                   style: SoftType.body.copyWith(color: SoftColors.ink),
                 ),
@@ -603,7 +629,7 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
           ),
         ),
         const SizedBox(height: 16),
-        const SoftFieldLabel('Proof of Payment'),
+        const SoftFieldLabel('Proof of payment'),
         _proofFileName != null
             ? Row(
                 children: [
@@ -620,6 +646,61 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
                 busy: _preparingProof,
                 onPressed: _pickProof,
               ),
+        // The bank's own reference number (owner, ED-30), when the server takes it.
+        ListenableBuilder(
+          listenable: StatusMap.instance,
+          builder: (context, _) => !StatusMap.instance.fromServer
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SoftFieldLabel('Bank reference no. (optional)'),
+                      TextField(
+                        key: const ValueKey('payment-bank-reference'),
+                        controller: _bankReference,
+                        maxLength: 80,
+                        autocorrect: false,
+                        style: SoftType.field,
+                        decoration: const InputDecoration(
+                          hintText: 'As shown on the bank\'s confirmation',
+                          counterText: '',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// "Date paid": today in Manila at the latest, never before the Order of
+  /// Payment was issued.
+  Widget _paidOnField(OrderOfPayment order) {
+    final today = manilaTodayDate();
+    final issued = pickerDayOf(order.assessedAt);
+    final first = issued == null || issued.isAfter(today) ? DateTime(2020) : issued;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SoftFieldLabel('Date paid'),
+        SoftPickerField(
+          key: const ValueKey('payment-paid-on'),
+          value: formatDate(isoDay(_paidOn)),
+          placeholder: 'Select date',
+          onTap: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: _paidOn.isAfter(today) ? today : (_paidOn.isBefore(first) ? first : _paidOn),
+              firstDate: first,
+              lastDate: today,
+              helpText: 'Date paid',
+            );
+            if (picked != null) setState(() => _paidOn = picked);
+          },
+        ),
       ],
     );
   }

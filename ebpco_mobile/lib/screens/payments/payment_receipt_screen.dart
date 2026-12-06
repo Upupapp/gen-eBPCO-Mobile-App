@@ -7,8 +7,10 @@ import '../../domain/assessment_view.dart';
 import '../../domain/dates.dart';
 import '../../domain/lgu_contact.dart';
 import '../../domain/models.dart';
+import '../../domain/payment_methods.dart';
 import '../../domain/permit_fields.dart';
 import '../../domain/property_address.dart';
+import '../../domain/status_map.dart';
 import '../../services/businesses_service.dart';
 import '../../services/session_service.dart';
 import '../../widgets/paper_document.dart';
@@ -121,13 +123,13 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
           PaperHeader(office: municipalTreasurer.name),
           PaperTitle(title: isOfficial ? 'Official Receipt' : 'Payment Acknowledgment', subtitle: app.permitType),
           PaperNumberBlock(
-            label: isOfficial ? 'OR No.' : 'Reference No.',
+            label: isOfficial ? 'OR no.' : 'Reference no.',
             value: tx.officialReceiptNumber ?? 'Not yet assigned',
             pending: tx.officialReceiptNumber == null,
             facts: [
-              ('Application No.', app.displayReference),
+              (PermitLabels.applicationNo, app.displayReference),
               ('Date submitted', formatDate(tx.submittedAt)),
-              ('Date verified', tx.verifiedAt != null ? formatDate(tx.verifiedAt!) : 'Pending'),
+              ('Date verified', tx.verifiedAt != null ? formatDate(tx.verifiedAt) : 'Pending'),
             ],
           ),
           PaperSection(
@@ -156,9 +158,13 @@ class _PaymentReceiptScreenState extends State<PaymentReceiptScreen> {
             child: PaperFields(rows: [
               // The Municipal Treasurer's Office collects every permit fee ('OBO/LGU' was a placeholder).
               ('Collecting agency', municipalTreasurer.name),
-              ('Payment method', tx.method),
+              ('Payment method', paymentMethodLabel(tx.method)),
               ('Reference / proof', tx.referenceNumber),
-              ('Status', tx.status),
+              // The day the citizen paid and the bank's own reference (owner, ED-25/ED-30).
+              if (tx.paidOn != null) ('Date paid', formatDate(tx.paidOn)),
+              if (tx.bankReference != null) ('Bank reference no.', tx.bankReference!),
+              // The status map's word: a refused proof reads Rejected (ED-34).
+              ('Status', StatusMap.instance.entry(StatusFamily.payment, tx.displayStatus).label),
               if (tx.rejectionReason != null) ('Reason', tx.rejectionReason!),
             ]),
           ),

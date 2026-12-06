@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ebpco_mobile/core/api/problem.dart';
+import 'package:ebpco_mobile/domain/dates.dart';
 import 'package:ebpco_mobile/domain/lgu_contact.dart';
 import 'package:ebpco_mobile/domain/models.dart';
 import 'package:ebpco_mobile/domain/payment_history.dart';
@@ -193,14 +194,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("Have you paid ₱6,820.50 at the Municipal Treasurer's Office?"), findsOneWidget);
       expect(find.textContaining('Tell us only once you have paid and have your Official Receipt.'), findsOneWidget);
-      expect(find.text('OR number on your receipt (optional)'), findsOneWidget);
+      expect(find.text('OR no. on your receipt (optional)'), findsOneWidget);
       expect(find.text("Leave it blank if you don't have it. The Cashier records it when verifying."), findsOneWidget);
       expect(find.text('Yes, I Have Paid'), findsOneWidget);
 
       await tester.tap(find.text('Not Yet'));
       await tester.pumpAndSettle();
-      expect(find.text('OR number on your receipt (optional)'), findsNothing);
+      expect(find.text('OR no. on your receipt (optional)'), findsNothing);
       expect(calls.where((c) => c.startsWith('POST')), isEmpty);
+    });
+
+    testWidgets('Onsite asks the date paid: today in Manila, never later (ED-25)', (tester) async {
+      _tallScreen(tester);
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      final paidOn = find.byKey(const ValueKey('payment-paid-on'));
+      expect(paidOn, findsOneWidget);
+      expect(find.text('Date paid'), findsOneWidget);
+      expect(find.descendant(of: paidOn, matching: find.text(formatDate(manilaToday()))), findsOneWidget);
+      // The bank's reference is asked only for a Bank Transfer.
+      expect(find.byKey(const ValueKey('payment-bank-reference')), findsNothing);
     });
 
     testWidgets('methods that cannot be read leave Onsite, as before', (tester) async {

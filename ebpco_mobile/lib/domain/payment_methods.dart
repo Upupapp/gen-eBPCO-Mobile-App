@@ -3,6 +3,7 @@
 /// same rules and words as the citizen portal's `payment-flow.page.ts`.
 library;
 
+import 'dates.dart';
 import 'lgu_contact.dart';
 import 'models.dart';
 
@@ -62,11 +63,14 @@ String defaultPaymentMethod(List<PaymentMethodOption> offered) {
 }
 
 /// The card's title.
-String paymentMethodTitle(PaymentMethodOption m) => switch (m.method) {
+String paymentMethodTitle(PaymentMethodOption m) => paymentMethodLabel(m.method, fallback: m.label);
+
+/// A method's one name (ED-21), on the card and on the receipt alike.
+String paymentMethodLabel(String method, {String? fallback}) => switch (method) {
       paymentMethodBankTransfer => 'Bank Transfer',
       paymentMethodGcash => 'GCash',
       paymentMethodOnsite => 'Onsite Payment',
-      _ => m.label,
+      _ => (fallback == null || fallback.isEmpty) ? method : fallback,
     };
 
 /// The line under the card's title, the portal's words (design review I2,
@@ -93,6 +97,15 @@ String onsiteConfirmQuestion(String amount) => 'Have you paid $amount at the ${m
 String onsitePaymentReference(String orNumber, {DateTime? now}) {
   final or = orNumber.trim();
   return or.isNotEmpty ? 'OR $or' : 'ONSITE-${(now ?? DateTime.now()).millisecondsSinceEpoch}';
+}
+
+/// The date paid as it is sent (owner, ED-25): the picked day, "YYYY-MM-DD",
+/// and never after today in Manila — the server refuses a later one, and a
+/// phone set to another zone could otherwise offer tomorrow.
+String paidOnToSend(DateTime picked, {DateTime? now}) {
+  final day = isoDay(picked);
+  final today = manilaToday(now);
+  return day.compareTo(today) > 0 ? today : day;
 }
 
 /// A GCash checkout just opened (`POST /applications/{id}/payments/gcash`):

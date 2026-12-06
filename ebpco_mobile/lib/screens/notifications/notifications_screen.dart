@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/dates.dart';
 import '../../domain/models.dart';
 import '../../services/earlier_records_service.dart';
 import '../../services/notifications_service.dart';
@@ -51,7 +51,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 14),
                   child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                 )
-              : TextButton(onPressed: _markAllRead, child: const Text('Mark all as read')),
+              : TextButton(onPressed: _markAllRead, child: const Text('Mark All as Read')),
       ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,10 +167,6 @@ class _NotificationRow extends StatelessWidget {
   }
 }
 
-/// When a notification came, as the rest of the app writes a moment (an
-/// application's history): "Nov 4, 2026 · 3:05 PM", in local time. It showed
-/// the raw YYYY-MM-DD.
-String notificationWhen(String iso) {
-  final when = DateTime.tryParse(iso)?.toLocal();
-  return when == null ? iso : DateFormat('MMM d, yyyy · h:mm a').format(when);
-}
+/// When a notification came, as the rest of the app writes a moment: "Nov 4,
+/// 2026 · 3:05 PM", Manila time ([formatDateTime]).
+String notificationWhen(String iso) => formatDateTime(iso);

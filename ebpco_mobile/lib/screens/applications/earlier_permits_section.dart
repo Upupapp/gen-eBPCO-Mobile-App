@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/display.dart';
 import '../../domain/earlier_records.dart';
 import '../../services/earlier_records_service.dart';
 import '../../theme/soft_widget.dart';
@@ -170,7 +171,7 @@ class _FindLink extends StatelessWidget {
                 if (waiting > 0) ...[
                   const SizedBox(height: 8),
                   SoftStatusPill(
-                    label: waiting == 1 ? '1 request waiting' : '$waiting requests waiting',
+                    label: '${plural(waiting, 'request')} waiting',
                     tone: SoftStatusTone.pending,
                   ),
                 ],

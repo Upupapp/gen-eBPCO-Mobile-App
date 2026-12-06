@@ -7,10 +7,13 @@
 /// same words.
 library;
 
-import 'package:intl/intl.dart';
-
 import '../core/api/problem.dart';
+import 'dates.dart';
 import 'permit_catalog.dart';
+import 'status_map.dart';
+
+// The app's one Manila "today" lives in dates.dart (standards round, 6 Dec 2026).
+export 'dates.dart' show manilaToday;
 
 /// The label on every earlier permit, and on a business from the registry.
 const String beforeEbpcoLabel = 'Issued before eBPCO';
@@ -134,16 +137,11 @@ class RecordClaim {
 
 String? _text(Object? value) => value is String && value.trim().isNotEmpty ? value : null;
 
-/// Today's date in Castilla (Asia/Manila, UTC+8 all year), YYYY-MM-DD,
-/// whatever the phone's own time zone.
-String manilaToday([DateTime? now]) =>
-    DateFormat('yyyy-MM-dd').format((now ?? DateTime.now()).toUtc().add(const Duration(hours: 8)));
-
 /// 'Valid' or 'Expired' by the date the register gives; null when it gives
 /// none. The last day itself still counts as Valid.
 String? earlierPermitStanding(String? validUntil, String today) {
   if (validUntil == null || validUntil.isEmpty) return null;
-  final lastDay = validUntil.length > 10 ? validUntil.substring(0, 10) : validUntil;
+  final lastDay = manilaDayOf(validUntil) ?? validUntil;
   return lastDay.compareTo(today) >= 0 ? 'Valid' : 'Expired';
 }
 
@@ -152,26 +150,21 @@ String? earlierPermitStanding(String? validUntil, String today) {
 bool canRenewEarlierPermit(String permitType) =>
     permitTypeGroups.any((group) => group.types.contains(permitType));
 
-/// The words on a request's status pill.
-String claimStatusLabel(String status) => switch (status) {
-      'pending' => 'Waiting',
-      'confirmed' => 'Confirmed',
-      'rejected' => 'Not confirmed',
-      _ => status,
-    };
+/// A request's status pill: the status map's words and colour (standards
+/// round, 6 Dec 2026), the same as the staff side's.
+StatusEntry claimStatusEntry(String status) => StatusMap.instance.entry(StatusFamily.recordClaim, status);
 
-/// A register date (YYYY-MM-DD) or a timestamp, as the citizen reads it.
-String registerDay(String value) {
-  final dateOnly = value.length == 10;
-  final parsed = DateTime.tryParse(value);
-  if (parsed == null) return value;
-  return DateFormat('MMM d, y').format(dateOnly ? parsed : parsed.toLocal());
-}
+/// The words on a request's status pill.
+String claimStatusLabel(String status) => claimStatusEntry(status).label;
+
+/// A register date (YYYY-MM-DD) or a timestamp, as the citizen reads it: the
+/// app's one Manila date format.
+String registerDay(String value) => formatDate(value);
 
 /// What the citizen gave on a request, and when they sent it.
 String claimDetails(RecordClaim claim) => [
       if (claim.dateIssued != null) 'Date issued ${registerDay(claim.dateIssued!)}',
-      if (claim.orNumber != null) 'OR ${claim.orNumber}',
+      if (claim.orNumber != null) 'OR no. ${claim.orNumber}',
       'Sent ${registerDay(claim.createdAt)}',
     ].join(' · ');
 

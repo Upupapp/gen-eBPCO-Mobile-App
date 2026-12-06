@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/lgu_service.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/display.dart';
 import '../../domain/models.dart';
 import '../../services/applications_service.dart';
 import '../../services/notifications_service.dart';
@@ -118,7 +119,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               else if (unread > 0)
                 _Callout(
                   icon: Icons.notifications_none_rounded,
-                  title: '$unread unread notification${unread == 1 ? '' : 's'}',
+                  title: plural(unread, 'unread notification'),
                   body: 'Status updates on your applications from the Municipality.',
                   onTap: () => RootShell.jumpTo(context, 2),
                 ),
@@ -129,7 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _StatCard(
-                      label: 'Needs action',
+                      label: 'Needs your action',
                       value: '${apps.awaitingActionCount}',
                       valueColor: apps.awaitingActionCount > 0 ? SoftColors.primary : SoftColors.verifiedInk,
                     ),
@@ -352,7 +353,7 @@ class _ApplicationRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(application.displayReference, style: SoftType.tileSub),
                 const SizedBox(height: 8),
-                StatusBadge(label: application.statusLabel),
+                StatusBadge.application(application),
               ],
             ),
           ),

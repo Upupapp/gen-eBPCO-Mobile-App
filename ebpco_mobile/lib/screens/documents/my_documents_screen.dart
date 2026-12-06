@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/display.dart';
 import '../../domain/models.dart';
 import '../../domain/upload_file.dart';
 import '../../services/upload_limits.dart';
@@ -289,7 +290,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
                               _SearchField(
                             controller: _search,
                             resultLine: searching
-                                ? '${shown.length} of ${_documents.length} document${_documents.length == 1 ? '' : 's'}'
+                                ? '${shown.length} of ${plural(_documents.length, 'document')}'
                                 : null,
                               ),
                             ],
@@ -407,7 +408,7 @@ class _DocRow extends StatelessWidget {
                 ],
                 if (doc.reviewStatus != null) ...[
                   const SizedBox(height: 10),
-                  StatusBadge(label: doc.reviewStatus!),
+                  StatusBadge.review(doc.reviewStatus!),
                 ],
               ],
             ),

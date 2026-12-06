@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/dates.dart';
 import '../../domain/models.dart';
 import '../../services/applications_service.dart';
 import '../../services/earlier_records_service.dart';
@@ -173,8 +174,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = application.dateSubmitted != null
-        ? 'Submitted ${application.dateSubmitted!.substring(0, 10)}'
-        : 'Started ${application.updatedAt.substring(0, 10)}';
+        ? 'Submitted ${formatDate(application.dateSubmitted)}'
+        : 'Started ${formatDate(application.updatedAt)}';
     return SoftCard(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ApplicationDetailScreen(applicationId: application.id))),
       padding: const EdgeInsets.all(16),
@@ -198,7 +199,7 @@ class _Row extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(date, style: SoftType.cellLabel),
                 const SizedBox(height: 10),
-                StatusBadge(label: application.statusLabel),
+                StatusBadge.application(application),
               ],
             ),
           ),

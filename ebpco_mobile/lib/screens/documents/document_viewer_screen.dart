@@ -144,7 +144,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
       children: [
         SoftEmptyCard(text),
         const SizedBox(height: 16),
-        if (retry) SoftPillButton(label: 'Try again', kind: SoftPillKind.outline, icon: Icons.refresh_rounded, onPressed: _load),
+        if (retry) SoftPillButton(label: 'Try Again', kind: SoftPillKind.outline, icon: Icons.refresh_rounded, onPressed: _load),
       ],
     );
   }

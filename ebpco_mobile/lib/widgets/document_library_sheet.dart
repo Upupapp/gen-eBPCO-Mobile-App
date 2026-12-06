@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../domain/dates.dart';
 import '../domain/models.dart';
 import '../theme/soft_widget.dart';
 import 'soft_action_sheet.dart';
@@ -112,10 +112,7 @@ class _LibraryRow extends StatelessWidget {
     return Icons.insert_drive_file_outlined;
   }
 
-  String get _uploaded {
-    final parsed = DateTime.tryParse(doc.uploadedAt);
-    return parsed == null ? doc.uploadedAt : DateFormat('MMM d, y').format(parsed.toLocal());
-  }
+  String get _uploaded => formatDate(doc.uploadedAt);
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +138,7 @@ class _LibraryRow extends StatelessWidget {
                   ],
                   if (doc.reviewStatus != null) ...[
                     const SizedBox(height: 8),
-                    StatusBadge(label: doc.reviewStatus!),
+                    StatusBadge.review(doc.reviewStatus!),
                   ],
                 ],
               ),

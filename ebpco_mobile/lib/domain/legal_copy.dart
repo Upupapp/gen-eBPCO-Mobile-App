@@ -101,7 +101,7 @@ final List<LegalSection> privacyPolicySections = [
         'address, mobile number and full address including barangay, city, province and postal code.',
     'To process a permit application: details of the project or establishment, and the documents each permit '
         'requires — which may include certified copies of land titles (OCT/TCT), deeds, survey plans, design plans, '
-        'cost estimates, professional licences and a valid government ID.',
+        'cost estimates, professional licenses and a valid government ID.',
     'Your account password is required to sign in and is never shown to anyone at the Municipality.',
   ]),
   LegalSection('Why it is collected', [

@@ -112,7 +112,7 @@ class _RequirementsSheetState extends State<RequirementsSheet> {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Text("Checking for the LGU's published checklist…", style: SoftType.cellLabel),
+                        child: Text("Checking for the Municipality's published checklist…", style: SoftType.cellLabel),
                       );
                     }
                     if (snapshot.hasError) return _couldNotLoad();
@@ -205,7 +205,7 @@ class _RequirementsSheetState extends State<RequirementsSheet> {
             ),
             const SizedBox(height: 10),
             SoftPillButton(
-              label: 'Try again',
+              label: 'Try Again',
               kind: SoftPillKind.outline,
               icon: Icons.refresh_rounded,
               onPressed: () => setState(() {

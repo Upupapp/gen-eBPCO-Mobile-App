@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/dates.dart';
 import '../../domain/earlier_records.dart';
 import '../../services/earlier_records_service.dart';
 import '../../theme/app_typography.dart';
@@ -72,7 +72,7 @@ class _FindEarlierPermitsScreenState extends State<FindEarlierPermitsScreen> {
   Future<void> _send() async {
     if (_sending) return;
     final permitNumber = claimPermitNumber(_permitNumber.text);
-    final dateIssued = _dateIssued == null ? null : DateFormat('yyyy-MM-dd').format(_dateIssued!);
+    final dateIssued = _dateIssued == null ? null : isoDay(_dateIssued!);
     final orNumber = _orNumber.text.trim();
     final problem = earlierClaimProblem(permitNumber: permitNumber, dateIssued: dateIssued, orNumber: orNumber);
     setState(() {
@@ -117,7 +117,7 @@ class _FindEarlierPermitsScreenState extends State<FindEarlierPermitsScreen> {
               style: SoftType.body.copyWith(fontSize: 15),
             ),
             const SizedBox(height: 18),
-            const SoftFieldLabel('Permit Number'),
+            const SoftFieldLabel('Permit number'),
             TextField(
               controller: _permitNumber,
               style: SoftType.field,
@@ -128,9 +128,9 @@ class _FindEarlierPermitsScreenState extends State<FindEarlierPermitsScreen> {
               decoration: const InputDecoration(hintText: 'As printed on the paper permit, e.g. BP-2019-0412'),
             ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('Date Issued'),
+            const SoftFieldLabel('Date issued'),
             SoftPickerField(
-              value: _dateIssued == null ? null : DateFormat('MMM d, y').format(_dateIssued!),
+              value: _dateIssued == null ? null : formatDate(isoDay(_dateIssued!)),
               placeholder: 'Select date',
               onTap: _pickDate,
             ),
@@ -142,11 +142,11 @@ class _FindEarlierPermitsScreenState extends State<FindEarlierPermitsScreen> {
                     setState(() => _dateIssued = null);
                     _edited();
                   },
-                  child: const Text('Clear date'),
+                  child: const Text('Clear Date'),
                 ),
               ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('Official Receipt (OR) Number'),
+            const SoftFieldLabel('OR no.'),
             TextField(
               controller: _orNumber,
               style: SoftType.field,
@@ -215,11 +215,6 @@ class _RequestRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = switch (claim.status) {
-      'pending' => SoftStatusTone.pending,
-      'confirmed' => SoftStatusTone.verified,
-      _ => SoftStatusTone.neutral,
-    };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
@@ -243,7 +238,7 @@ class _RequestRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          SoftStatusPill(label: claimStatusLabel(claim.status), tone: tone),
+          SoftStatusPill.entry(claimStatusEntry(claim.status)),
         ],
       ),
     );

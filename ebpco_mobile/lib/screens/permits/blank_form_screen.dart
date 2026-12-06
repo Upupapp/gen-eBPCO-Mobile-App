@@ -142,7 +142,7 @@ class _BlankFormScreenState extends State<BlankFormScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: SoftPillButton(
-                    label: 'Share or print',
+                    label: 'Share or Print',
                     kind: SoftPillKind.outline,
                     icon: Icons.ios_share_rounded,
                     busy: _sharing,

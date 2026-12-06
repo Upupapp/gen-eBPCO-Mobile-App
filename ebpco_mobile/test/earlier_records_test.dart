@@ -93,9 +93,9 @@ void main() {
         'name': 'Veggie Like',
         'category': 'Retail',
         'street': 'Rizal St.',
-        'barangay': 'Poblacion',
-        'city': 'Castilla',
-        'province': 'Sorsogon',
+        'barangay': 'Taysan',
+        'city': 'San Jose',
+        'province': 'Batangas',
         'registrationNumber': '1234567',
         'dateRegistered': '2018-05-01',
         'status': 'Active',
@@ -107,7 +107,7 @@ void main() {
   });
 
   group('Valid / Expired', () {
-    test('today is Castilla\'s date, whatever the phone\'s time zone', () {
+    test('today is the Manila date, whatever the phone\'s time zone', () {
       expect(manilaToday(DateTime.utc(2026, 10, 22, 15, 59)), '2026-10-22');
       expect(manilaToday(DateTime.utc(2026, 10, 22, 16, 0)), '2026-10-23');
     });
@@ -142,15 +142,15 @@ void main() {
       expect(claimPermitNumber('  CO   2020/0033 '), 'CO 2020/0033');
     });
 
-    test('Waiting, Confirmed, Not confirmed', () {
-      expect(claimStatusLabel('pending'), 'Waiting');
+    test('Pending, Confirmed, Rejected: the status map words (standards round)', () {
+      expect(claimStatusLabel('pending'), 'Pending');
       expect(claimStatusLabel('confirmed'), 'Confirmed');
-      expect(claimStatusLabel('rejected'), 'Not confirmed');
+      expect(claimStatusLabel('rejected'), 'Rejected');
     });
 
     test('a request says what was given and when it was sent', () {
-      expect(claimDetails(_claim('pending', orNumber: '7712345')), 'Date issued Apr 12, 2019 · OR 7712345 · Sent Oct 20, 2026');
-      expect(claimDetails(_claim('pending', dateIssued: null, orNumber: '7712345')), 'OR 7712345 · Sent Oct 20, 2026');
+      expect(claimDetails(_claim('pending', orNumber: '7712345')), 'Date issued Apr 12, 2019 · OR no. 7712345 · Sent Oct 20, 2026');
+      expect(claimDetails(_claim('pending', dateIssued: null, orNumber: '7712345')), 'OR no. 7712345 · Sent Oct 20, 2026');
     });
 
     test('a refusal shows the server\'s own words', () {
@@ -232,7 +232,7 @@ void main() {
       expect(wizard.applicationAction, 'Renewal');
       expect(wizard.permitType, 'Building Permit');
       expect(wizard.businessId, 'b-1');
-      expect(find.text('Existing Permit Number'), findsOneWidget);
+      expect(find.text('Existing permit number'), findsOneWidget);
       final field = tester.widget<TextField>(find.byType(TextField).first);
       expect(field.controller!.text, 'CO 2020/0033');
       // And offered as a pick under the field.
@@ -254,7 +254,7 @@ void main() {
       expect(find.text(earlierClaimSent), findsNothing);
     });
 
-    testWidgets('Your requests: Waiting, Confirmed, Not confirmed with the officer\'s note', (tester) async {
+    testWidgets('Your requests: Pending, Confirmed, Rejected with the officer\'s note', (tester) async {
       final records = EarlierRecordsService()
         ..seed(claims: [
           _claim('pending'),
@@ -265,11 +265,11 @@ void main() {
       await tester.pump();
 
       // The page's own list, not a text field's.
-      await tester.scrollUntilVisible(find.text('Not confirmed'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('Rejected'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Your requests'), findsOneWidget);
-      expect(find.text('Waiting'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
       expect(find.text('Confirmed'), findsOneWidget);
-      expect(find.text('Not confirmed'), findsOneWidget);
+      expect(find.text('Rejected'), findsOneWidget);
       expect(find.text('Note from the Municipality: The register shows another holder.'), findsOneWidget);
     });
   });

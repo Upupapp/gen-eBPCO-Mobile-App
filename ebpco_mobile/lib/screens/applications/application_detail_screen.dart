@@ -4,17 +4,19 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/assessment_view.dart';
 import '../../domain/dates.dart';
+import '../../domain/display.dart';
+import '../../domain/document_validity.dart';
 import '../../domain/models.dart';
 import '../../domain/occupancy.dart';
 import '../../domain/permit_delivery.dart';
 import '../../domain/permit_forms.dart';
+import '../../domain/status_map.dart';
 import '../../domain/upload_file.dart';
 import '../../services/applications_service.dart';
 import '../../services/live_updates.dart';
@@ -362,7 +364,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
   /// a message, so it copies with a tap.
   void _copyReference(String reference) {
     Clipboard.setData(ClipboardData(text: reference));
-    _toast('Reference number copied.');
+    _toast('Application no. copied.');
   }
 
   void _open(Widget page, {bool reloadAfter = false}) {
@@ -370,11 +372,8 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
     if (reloadAfter) pushed.then((_) => _load());
   }
 
-  static String _day(String? iso) {
-    if (iso == null) return 'Not yet';
-    final when = DateTime.tryParse(iso)?.toLocal();
-    return when == null ? iso : DateFormat('MMM d, yyyy').format(when);
-  }
+  /// The Manila day (EV-04); "—" when there is none yet.
+  static String _day(String? iso) => formatDate(iso);
 
   @override
   Widget build(BuildContext context) {
@@ -450,7 +449,8 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
       if (app.propertyOwnerName case final owner?) (Icons.person_outline_rounded, 'Property owner', owner),
       if (app.renewsPermitNumber case final permit?)
         (Icons.autorenew_rounded, app.applicationAction == 'Renewal' ? 'Renewing permit' : 'Amending permit', permit),
-      (Icons.account_balance_wallet_outlined, 'Payment', app.paymentStatus),
+      // The status map's word for the payment status (ED-33).
+      (Icons.account_balance_wallet_outlined, 'Payment', StatusMap.instance.entry(StatusFamily.payment, app.paymentStatus).label),
       (Icons.send_outlined, 'Submitted', _day(app.dateSubmitted)),
       (Icons.update_rounded, 'Last updated', _day(app.updatedAt)),
       // What the citizen entered in the Details step (QA TC-23, 2026-10-03):
@@ -458,7 +458,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
       for (final (icon, label, key) in const [
         (Icons.construction_outlined, 'Scope of work', 'scopeOfWork'),
         (Icons.engineering_outlined, 'Professional in charge', 'professionalName'),
-        (Icons.badge_outlined, 'PRC License No.', 'prcNumber'),
+        (Icons.badge_outlined, 'PRC license no.', 'prcNumber'),
       ])
         if (app.form[key] case final String value when value.trim().isNotEmpty) (icon, label, value.trim()),
     ];
@@ -664,7 +664,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = statusStyleForLabel(app.statusLabel);
+    final status = statusStyleOf(app.statusEntry.colour);
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
@@ -715,7 +715,7 @@ class _Header extends StatelessWidget {
               borderRadius: BorderRadius.circular(SoftRadius.sm),
               child: Semantics(
                 button: true,
-                label: 'Reference ${app.referenceNumber}. Tap to copy.',
+                label: 'Application no. ${app.referenceNumber}. Tap to copy.',
                 excludeSemantics: true,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1010,25 +1010,9 @@ class _DocumentChainCard extends StatefulWidget {
 class _DocumentChainCardState extends State<_DocumentChainCard> {
   bool _showHistory = false;
 
-  static const _expiryWarningDays = 60;
-
-  /// The portal's `documentValidity`, in whole UTC days.
-  (String, bool)? _validity(String? expiresOn) {
-    if (expiresOn == null) return null;
-    final due = DateTime.tryParse(expiresOn);
-    if (due == null) return null;
-    final today = DateTime.now().toUtc();
-    final days = DateTime.utc(due.year, due.month, due.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
-    final on = expiresOn.length >= 10 ? expiresOn.substring(0, 10) : expiresOn;
-    if (days < 0) {
-      final ago = -days;
-      return ('This document expired on $on ($ago ${ago == 1 ? 'day' : 'days'} ago). The Municipality is likely to ask for a current one.', true);
-    }
-    if (days <= _expiryWarningDays) {
-      return ('Valid until $on — ${days == 0 ? 'the last day' : '$days ${days == 1 ? 'day' : 'days'} left'}.', false);
-    }
-    return ('Valid until $on.', false);
-  }
+  /// The portal's `documentValidity`, in whole Manila days, the date as
+  /// "Nov 20, 2026" (EV-06: it read "expired on 2026-11-20").
+  (String, bool)? _validity(String? expiresOn) => documentValidity(expiresOn);
 
   void _view(DocumentEntry doc) => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => DocumentViewerScreen(documentId: doc.id, title: doc.label)));
@@ -1061,7 +1045,7 @@ class _DocumentChainCardState extends State<_DocumentChainCard> {
                     const SizedBox(height: 2),
                     Text(doc.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: SoftType.tileSub),
                     const SizedBox(height: 8),
-                    StatusBadge(label: doc.reviewStatus ?? 'Not yet reviewed'),
+                    StatusBadge.review(doc.reviewStatus ?? 'Not yet reviewed'),
                   ],
                 ),
               ),
@@ -1090,7 +1074,7 @@ class _DocumentChainCardState extends State<_DocumentChainCard> {
             TextButton(
               onPressed: () => setState(() => _showHistory = !_showHistory),
               child: Text(
-                '${_showHistory ? 'Hide' : 'Show'} ${widget.superseded.length} earlier version${widget.superseded.length == 1 ? '' : 's'}',
+                '${_showHistory ? 'Hide' : 'Show'} ${plural(widget.superseded.length, 'earlier version')}',
               ),
             ),
             if (_showHistory)

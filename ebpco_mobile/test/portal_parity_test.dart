@@ -20,6 +20,8 @@ import 'package:ebpco_mobile/services/earlier_records_service.dart';
 import 'package:ebpco_mobile/services/session_service.dart';
 import 'package:ebpco_mobile/widgets/choice_card.dart';
 
+import 'support/sample_lgu.dart';
+
 /// App 1.0.3: the app says and does what the Citizen Portal does (parity
 /// check, 4 Nov 2026) — the wizard's title and steps, the Documents step's
 /// groups and count, the Requirements sheet, the verification banner where
@@ -53,9 +55,9 @@ Business _business({String id = 'b1', String status = 'Active'}) => Business(
       name: 'Dela Cruz Sari-sari Store',
       category: 'Retail',
       street: 'Rizal St.',
-      barangay: 'Poblacion',
-      city: 'Castilla',
-      province: 'Sorsogon',
+      barangay: 'Taysan',
+      city: 'San Jose',
+      province: 'Batangas',
       registrationNumber: 'DTI-1234567',
       dateRegistered: '2026-01-15',
       status: status,
@@ -104,7 +106,7 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 bool _selected(WidgetTester tester, String title) =>
     tester.widget<SoftChoiceCard>(find.widgetWithText(SoftChoiceCard, title)).selected;
 
-const _bfpNote = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+const _bfpNote = 'The BFP requires a hard copy. Submit it at the San Jose Fire Station.';
 
 /// A loader that answers each action with its own list, and remembers what was asked.
 class _FakeRequirements {
@@ -317,7 +319,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Could not load the requirements. Check your connection, then try again.'), findsOneWidget);
 
-      await tester.tap(find.text('Try again'));
+      await tester.tap(find.text('Try Again'));
       await tester.pumpAndSettle();
       expect(calls, 2);
       expect(find.text('Sign design'), findsOneWidget);
@@ -337,7 +339,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Verify your account to submit applications.'), findsOneWidget);
-      expect(find.text('Verify my account'), findsOneWidget);
+      expect(find.text('Verify My Account'), findsOneWidget);
 
       // The Certificate of Occupancy asks for the FSCCR, as the server's checklist does.
       expect(find.textContaining('FSCCR'), findsNothing);
@@ -431,7 +433,11 @@ void main() {
   });
 
   group('the printed Property block', () {
-    const home = 'Purok 3, San Rafael, Castilla, Sorsogon';
+    // Places are the sample LGU preset's (San Jose, Batangas).
+    setUp(useSampleLgu);
+    tearDown(forgetSampleLgu);
+
+    const home = 'Purok 3, Lalayat, San Jose, Batangas';
 
     test('one Location row: the application\'s own address, printed once, never the business\'s', () {
       expect(propertyRows(location: home, business: _business()), [('Location', home)]);
@@ -443,17 +449,17 @@ void main() {
     });
 
     test('falls back to the business, on one line, only when the application gave none', () {
-      expect(propertyRows(location: '  ', business: _business()), [('Location', 'Rizal St., Poblacion, Castilla, Sorsogon')]);
-      expect(propertyLine(location: null, business: _business()), 'Rizal St., Poblacion, Castilla, Sorsogon');
+      expect(propertyRows(location: '  ', business: _business()), [('Location', 'Rizal St., Barangay Taysan, San Jose, Batangas')]);
+      expect(propertyLine(location: null, business: _business()), 'Rizal St., Barangay Taysan, San Jose, Batangas');
       expect(propertyRows(), [('Location', 'Not on file')]);
       expect(propertyLine(), 'Not on file');
-      expect(addressLine([' 10 Rizal Street ', null, '', 'Bonga', 'Castilla']), '10 Rizal Street, Bonga, Castilla');
+      expect(addressLine([' 10 Rizal Street ', null, '', 'Aguila', 'San Jose']), '10 Rizal Street, Aguila, San Jose');
     });
 
     test('a barangay is named only when exactly one is in the address', () {
-      expect(barangayIn('brgy. bonga, castilla'), 'Bonga');
-      expect(barangayIn('Lot 4, Bongabong Road'), isNull);
-      expect(barangayIn('Mayon St., Poblacion, Castilla'), isNull);
+      expect(barangayIn('brgy. aguila, san jose'), 'Aguila');
+      expect(barangayIn('Lot 4, Aguilar Road'), isNull);
+      expect(barangayIn('Mayon St., Taysan corner Tugtug, San Jose'), isNull);
       expect(barangayIn('Somewhere far away'), isNull);
     });
   });

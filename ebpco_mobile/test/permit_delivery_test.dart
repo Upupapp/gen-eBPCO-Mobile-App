@@ -194,7 +194,7 @@ void main() {
       expect((deliveryChoiceBody(receiveByDelivery, away)['address'] as Map)['barangay'], 'Bagumbayan');
     });
 
-    test('before this LGU's barangays have loaded, a barangay in town is not refused', () {
+    test('before this LGU\'s barangays have loaded, a barangay in town is not refused', () {
       forgetSampleLgu();
       const typed = DeliveryAddressForm(
         recipientName: 'Juan Dela Cruz', recipientMobile: '09171234567', addressLine: 'Purok 3',
@@ -319,7 +319,7 @@ void main() {
       expect(_field(tester, 'delivery-recipient-mobile'), '0917 123 4567');
       expect(_field(tester, 'delivery-city'), 'San Jose');
       expect(find.descendant(of: find.byKey(const ValueKey('delivery-barangay')), matching: find.text('Taysan')),
-          findsOneWidget, reason: 'in this LGU's town the barangay is chosen from its list');
+          findsOneWidget, reason: 'in this LGU\'s town the barangay is chosen from its list');
 
       await tester.enterText(find.byKey(const ValueKey('delivery-landmark')), 'Green gate');
       await _tapKey(tester, 'delivery-save');
@@ -342,7 +342,7 @@ void main() {
       expect(find.text('Give a mobile number the courier can call, like 0917 123 4567.'), findsOneWidget);
     });
 
-    testWidgets('outside this LGU's town the barangay is typed; the ZIP takes digits only', (tester) async {
+    testWidgets('outside this LGU\'s town the barangay is typed; the ZIP takes digits only', (tester) async {
       await tester.pumpWidget(_Host(initial: _pickup, save: _neverSave, confirm: _neverConfirm));
       await _tapKey(tester, 'delivery-change');
       await _tapKey(tester, 'receive-by-delivery');

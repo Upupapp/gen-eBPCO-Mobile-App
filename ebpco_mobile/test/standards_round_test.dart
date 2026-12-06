@@ -165,7 +165,7 @@ void main() {
           '10 Rizal St., Brgy. Aguila, San Jose, Batangas 4227');
     });
 
-    test('the site is built the server's way with this LGU's town, and read back from either API', () {
+    test('the site is built the server\'s way with this LGU\'s town, and read back from either API', () {
       expect(siteLocation('10 Rizal St.', 'Aguila'), '10 Rizal St., Barangay Aguila, San Jose, Batangas');
       expect(siteLocation('', 'Aguila'), 'Barangay Aguila, San Jose, Batangas');
       final fromFields = siteOf(location: 'x', siteBarangay: 'Santo Cristo', siteStreet: ' Purok 2 ');
@@ -177,13 +177,13 @@ void main() {
       expect(siteOf(location: 'Purok 3, Balagtasin I, San Jose').barangay, 'Balagtasin I');
     });
 
-    test('the server's site barangay is kept even before the list has loaded', () {
+    test('the server\'s site barangay is kept even before the list has loaded', () {
       forgetSampleLgu();
       final early = siteOf(location: 'x', siteBarangay: 'Santo Cristo', siteStreet: 'Purok 2');
       expect((early.barangay, early.street), ('Santo Cristo', 'Purok 2'));
     });
 
-    test('a barangay of this LGU typed any way is the list's spelling', () {
+    test('a barangay of this LGU typed any way is the list\'s spelling', () {
       expect(lguBarangayNamed('brgy. santo cristo'), 'Santo Cristo');
       expect(lguBarangayNamed('BARANGAY  Aguila'), 'Aguila');
       expect(lguBarangayNamed('poblacion barangay ii'), 'Poblacion Barangay II');

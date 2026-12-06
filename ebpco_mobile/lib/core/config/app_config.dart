@@ -16,9 +16,9 @@ class AppConfig {
   AppConfig._();
 
   /// The GENERIC eBPCO API (gen-eBPCOBackend, /opt/gen-ebpco on
-  /// LGUIDS-SHARED-LINODE). Never https://139-162-51-165.sslip.io or
-  /// api.castilla-ebpco.online: those are the single-LGU eBPCO's API, with
-  /// that LGU's real records. Until 2026-12-01 this default pointed there.
+  /// LGUIDS-SHARED-LINODE). Never https://139-162-51-165.sslip.io or the
+  /// single-LGU eBPCO's own API domain: those serve that LGU's real records.
+  /// Until 2026-12-01 this default pointed there.
   static const String apiBaseUrl = String.fromEnvironment(
     'EBPCO_API_BASE_URL',
     defaultValue: 'https://gen-ebpco.139-162-51-165.sslip.io',
@@ -32,8 +32,8 @@ class AppConfig {
   /// that LGU's portal address is given at build time
   /// (`--dart-define=EBPCO_USER_PORTAL_BASE_URL=https://...`). Unset, the
   /// permit shows no QR. Until 2026-12-01 the default was the single-LGU
-  /// eBPCO Castilla's citizen.castilla-ebpco.online, so a generic permit's QR
-  /// looked its number up in Castilla's records.
+  /// eBPCO's own citizen portal, so a generic permit's QR looked its number up
+  /// in that LGU's records.
   static const String userPortalBaseUrl = String.fromEnvironment(
     'EBPCO_USER_PORTAL_BASE_URL',
   );

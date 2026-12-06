@@ -53,7 +53,7 @@ class EarlierPermitsSection extends StatelessWidget {
 class EarlierPermitCard extends StatelessWidget {
   final EarlierPermit permit;
 
-  /// YYYY-MM-DD in Castilla, what Valid / Expired is read against.
+  /// YYYY-MM-DD in Manila, what Valid / Expired is read against.
   final String today;
 
   const EarlierPermitCard({super.key, required this.permit, required this.today});

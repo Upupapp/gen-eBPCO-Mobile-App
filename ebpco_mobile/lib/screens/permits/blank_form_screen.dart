@@ -2,23 +2,24 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
 import 'package:pdfx/pdfx.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../domain/permit_forms.dart';
+import '../../services/lgu_service.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/message_bar.dart';
-import '../../widgets/soft_card.dart';
 import '../../widgets/soft_chrome.dart';
 import '../../widgets/soft_page.dart';
 
 /// A blank form the citizen must fill in, sign and upload, read in the app.
 /// Opened from the document card that asks for it (see `permit_forms.dart`).
 ///
-/// Download saves it to the phone through the system's own save dialog
-/// (Downloads by default); Share hands it to another app, which is also how a
-/// phone prints. Both use the form's own name, not the bundle's.
+/// The file is the LGU's own upload (`GET /lgu/forms/:key`), fetched once
+/// when the screen opens. Download saves it to the phone through the system's
+/// own save dialog (Downloads by default); Share hands it to another app, which
+/// is also how a phone prints. Both use the form's own name, not the server's.
 class BlankFormScreen extends StatefulWidget {
   final PermitForm form;
   const BlankFormScreen({super.key, required this.form});
@@ -28,7 +29,9 @@ class BlankFormScreen extends StatefulWidget {
 }
 
 class _BlankFormScreenState extends State<BlankFormScreen> {
-  late final PdfControllerPinch _pdf = PdfControllerPinch(document: PdfDocument.openAsset(widget.form.assetPath));
+  /// The form's bytes, fetched once: the viewer, Download and Share all use them.
+  late final Future<Uint8List> _file = _fetch();
+  late final PdfControllerPinch _pdf = PdfControllerPinch(document: _file.then(PdfDocument.openData));
   bool _saving = false;
   bool _sharing = false;
 
@@ -38,7 +41,15 @@ class _BlankFormScreenState extends State<BlankFormScreen> {
     super.dispose();
   }
 
-  Future<Uint8List> _bytes() async => (await rootBundle.load(widget.form.assetPath)).buffer.asUint8List();
+  Future<Uint8List> _fetch() async {
+    final response = await http
+        .get(Uri.parse(widget.form.url), headers: LguService.instance.requestHeaders)
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) throw http.ClientException('HTTP ${response.statusCode}', Uri.parse(widget.form.url));
+    return response.bodyBytes;
+  }
+
+  Future<Uint8List> _bytes() => _file;
 
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(messageBar(text));
 
@@ -87,19 +98,6 @@ class _BlankFormScreenState extends State<BlankFormScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!form.isOfficialCastillaForm)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: SoftCard(
-                color: SoftColors.pendingCream,
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  'Reference template, not a Castilla form. It shows what will be asked; the office will tell you '
-                  'if it needs its own form.',
-                  style: SoftType.body.copyWith(color: SoftColors.pendingInk),
-                ),
-              ),
-            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -115,7 +113,10 @@ class _BlankFormScreenState extends State<BlankFormScreen> {
                       pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
                       errorBuilder: (_, _) => const Padding(
                         padding: EdgeInsets.all(20),
-                        child: SoftEmptyCard('This form could not be displayed. Use Download or Share to open it in another app.'),
+                        child: SoftEmptyCard(
+                          'This form could not be displayed. Check your connection and open it again, or use Download '
+                          'or Share to open it in another app.',
+                        ),
                       ),
                     ),
                   ),

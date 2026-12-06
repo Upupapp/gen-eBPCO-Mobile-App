@@ -384,7 +384,12 @@ class _PermitDeliveryCardState extends State<PermitDeliveryCard> {
   /// Where, when and with what to claim it — as the Releasing Officer typed
   /// them, and the portal's own defaults where they did not.
   List<Widget> _claimRows(PermitRelease release) => [
-        _row('Where', release.claimLocation ?? 'the ${municipalEngineer.name}, $municipalHallAddress', key: 'delivery-claim-where'),
+        _row(
+          'Where',
+          release.claimLocation ??
+              'the ${municipalEngineer.name}${municipalHallAddress.isEmpty ? '' : ', $municipalHallAddress'}',
+          key: 'delivery-claim-where',
+        ),
         if (release.officeHours case final hours?) _row('When', hours),
         _row(
           'Bring',

@@ -11,7 +11,7 @@ class NavItemData {
   const NavItemData({required this.outlineIcon, required this.filledIcon, required this.label, this.badge = 0});
 }
 
-/// The design reference's floating pill nav (`TeresaRizalCurvedNavBar`),
+/// The design reference's floating pill nav (its curved nav bar),
 /// in eBPCO red: a blurred 94%-white pill inset from the screen edges, four
 /// branch tabs, one raised center control, and a single red bubble that
 /// travels to the active tab and carries its filled icon. The center

@@ -19,9 +19,9 @@ import 'package:firebase_core/firebase_core.dart';
 /// service-account key is, and it never ships here). Any required value set
 /// to empty makes [android] null and the app skips push, as it does on iOS.
 ///
-/// Never the single-LGU eBPCO Castilla's `castilla-ebpco` project: until
-/// 2026-12-01 this file carried it, so the generic app registered its
-/// handsets in Castilla's Firebase.
+/// Never the single-LGU eBPCO's own Firebase project: until 2026-12-01 this
+/// file carried it, so the generic app registered its handsets in that LGU's
+/// Firebase.
 ///
 /// iOS is not configured: push on iPhone also needs an APNs key from an Apple
 /// Developer account, so the app skips Firebase on iOS until that exists.

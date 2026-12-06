@@ -251,7 +251,7 @@ void main() {
       await open(tester, 'Building Permit', load, answered: (action) => started = action);
 
       expect(find.text('Building Permit'), findsOneWidget);
-      expect(find.text('Office of the Building Official (Municipal Engineering Office)'), findsOneWidget);
+      expect(find.text('Office of the Building Official'), findsOneWidget);
       for (final action in ['New', 'Renewal', 'Amendment']) {
         expect(find.byKey(ValueKey('requirements-tab-$action')), findsOneWidget);
       }
@@ -295,7 +295,7 @@ void main() {
       await open(tester, 'Zoning / Locational Clearance', load);
 
       expect(find.text(Offices.zoning.name), findsOneWidget);
-      expect(Offices.zoning.name, 'Municipal Planning and Development Office (Zoning Administrator)');
+      expect(Offices.zoning.name, 'Planning and Development Office (Zoning Administrator)');
       expect(find.byKey(const ValueKey('requirements-tab-New')), findsNothing);
       expect(load.asked, ['Zoning / Locational Clearance/New']);
       expect(checklistVariesByAction('Building Permit'), isTrue);

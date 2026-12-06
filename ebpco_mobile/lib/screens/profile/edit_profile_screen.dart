@@ -243,7 +243,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'To correct any of these four, contact ${municipalEngineer.shortName} on ${municipalEngineer.mobile}.',
+              'To correct any of these four, contact the ${municipalEngineer.shortName}'
+              '${municipalEngineer.mobile == null ? '' : ' on ${municipalEngineer.mobile}'}.',
               style: SoftType.cellLabel.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 20),

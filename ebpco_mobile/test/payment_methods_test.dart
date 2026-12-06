@@ -10,6 +10,7 @@ import 'package:ebpco_mobile/domain/payment_history.dart';
 import 'package:ebpco_mobile/domain/payment_methods.dart';
 import 'package:ebpco_mobile/screens/payments/payment_flow_screen.dart';
 import 'package:ebpco_mobile/services/applications_service.dart';
+import 'support/sample_lgu.dart';
 
 /// How a citizen pays (ebpco-api 071): the methods the LGU accepts right now
 /// (`GET /payment-methods`), and GCash, which opens its checkout in the
@@ -60,6 +61,10 @@ GcashCheckout _checkout() => GcashCheckout.fromJson({
     });
 
 void main() {
+  // The LGU's own offices: the sample LGU preset (San Jose, Batangas).
+  setUp(useSampleLgu);
+  tearDown(forgetSampleLgu);
+
   group('the methods offered', () {
     test('what the server lists, without Bank Transfer while no deposit account is published', () {
       final offered = offeredPaymentMethods(_listed, bankPublished: false);
@@ -93,7 +98,7 @@ void main() {
       expect(paymentMethodTitle(_onsite), 'Onsite Payment');
       expect(paymentMethodBlurb(_onsite), "Pay at the Treasurer's Office, then tell us here.");
       expect(onsitePaymentWhere,
-          "Pay at the Municipal Treasurer's Office (Cashier), Castilla Town Hall. Bring your Order of Payment.");
+          "Pay at the Municipal Treasurer's Office (Cashier). Bring your Order of Payment.");
       expect(onsiteConfirmQuestion('₱6,820.50'), "Have you paid ₱6,820.50 at the Municipal Treasurer's Office?");
       expect(gcashCheckoutNote('₱6,820.50', testMode: true),
           'You go to the GCash test checkout to pay ₱6,820.50; the Cashier then verifies it and issues your official receipt.');

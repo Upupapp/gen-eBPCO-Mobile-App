@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/app_motion.dart';
 
 /// The design reference's nav motion and geometry numbers
-/// (`teresa_rizal_nav_motion.dart`), unchanged: the active bubble travels
+/// (its nav motion file), unchanged: the active bubble travels
 /// in 320ms ease-out-cubic, pages arrive in 260ms with an 8px rise and a
 /// 0.985→1 scale, the center control presses 1.00→0.94→1.03→1.00.
 abstract final class SoftNavMotion {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/lgu_service.dart';
+import '../../domain/lgu_place.dart';
+import '../../widgets/lgu_emblem.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/display.dart';
@@ -76,7 +78,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     height: 48,
                     padding: const EdgeInsets.all(3),
                     decoration: const BoxDecoration(color: SoftColors.white, shape: BoxShape.circle, boxShadow: SoftShadows.seal),
-                    child: Image.asset('assets/images/ebpco_seal.png', fit: BoxFit.contain),
+                    child: const LguSeal(),
                   ),
                   const SizedBox(width: 12),
                   const _Wordmark(),
@@ -142,7 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 borderRadius: BorderRadius.circular(SoftRadius.lg),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Image.asset('assets/images/castilla_town_hall.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.35)),
+                  child: const LguPhotoPanel(alignment: Alignment(0, -0.35)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -365,8 +367,8 @@ class _ApplicationRow extends StatelessWidget {
 }
 
 /// The app's name beside the seal: the sign-in screen's "eBPCO" lockup at
-/// header size, the "e" in Castilla red, with the municipality under it in the
-/// eyebrow style. Read as one label.
+/// header size, the "e" in the brand colour, with the municipality under it in
+/// the eyebrow style (its name and province from `GET /lgu`). Read as one label.
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
@@ -387,9 +389,12 @@ class _Wordmark extends StatelessWidget {
             style: SoftType.hero.copyWith(fontSize: 22, letterSpacing: -0.6, height: 1.0),
           ),
           const SizedBox(height: 4),
-          Text(
-            'CASTILLA · SORSOGON',
-            style: SoftType.eyebrow.copyWith(fontSize: 10.5, letterSpacing: 1.4, height: 1.0),
+          ListenableBuilder(
+            listenable: LguService.instance,
+            builder: (context, _) => Text(
+              lguEyebrow(withKind: false),
+              style: SoftType.eyebrow.copyWith(fontSize: 10.5, letterSpacing: 1.4, height: 1.0),
+            ),
           ),
         ],
       ),

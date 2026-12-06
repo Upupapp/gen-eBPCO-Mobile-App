@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Motion tokens — durations/curves named by *intent* rather than left as
 /// raw `Duration(milliseconds: ...)` literals at each call site, so
 /// independently-written screens still feel coordinated. Values kept as-is
-/// from the design reference (Teresa-Rizal-Mobile) per the owner's
+/// from the design reference app per the owner's
 /// "design/look only" instruction — nothing here is color, and a
 /// government-services app used briskly and often benefits from the same
 /// calibration regardless of which LGU it serves.

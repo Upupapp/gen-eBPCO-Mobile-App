@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../domain/applying_as.dart';
+import '../../domain/lgu_contact.dart';
 import '../../domain/permit_catalog.dart';
 import '../../domain/who_may_apply.dart';
 import '../../widgets/soft_card.dart';
@@ -162,7 +163,7 @@ class _BfpClearanceNoticeState extends State<BfpClearanceNotice> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Apply on BFP-FSIS (fsis.e-bfp.com) or at the Castilla Fire Station.',
+            'Apply on BFP-FSIS (fsis.e-bfp.com) or at the ${Offices.fireStation.name}.',
             style: SoftType.body.copyWith(color: SoftColors.ink),
           ),
           const SizedBox(height: 4),

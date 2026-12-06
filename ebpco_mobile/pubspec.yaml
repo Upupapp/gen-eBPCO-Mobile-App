@@ -1,5 +1,5 @@
 name: ebpco_mobile
-description: "eBPCO Citizen Mobile App — Municipality of Castilla, Sorsogon."
+description: "eBPCO Citizen Mobile App — one app for every municipality that runs eBPCO."
 publish_to: 'none'
 
 version: 1.0.4+5
@@ -15,7 +15,7 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   # State management — ChangeNotifier services, same shape as the design
-  # reference (Teresa-Rizal-Mobile-main) so the ported shell/theme code
+  # reference app so the ported shell/theme code
   # needs no re-architecting.
   provider: ^6.1.5+1
 
@@ -64,14 +64,14 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 # Regenerate with `dart run flutter_launcher_icons` after changing the
-# source art. The seal is the real Municipality of Castilla logo, copied
-# from `ebpco-user-portal/public/logo.png` (the same file that portal's own
-# sidebar uses) — not placeholder art.
+# source art. The icon is the neutral eBPCO mark (a civic building on the
+# API's default blue), never an LGU's seal: one store build serves every
+# municipality, and each LGU's own seal comes from its settings at run time.
 flutter_launcher_icons:
-  image_path: "assets/images/ebpco_seal.png"
+  image_path: "assets/images/ebpco_mark.png"
   android: true
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/ebpco_seal.png"
+  adaptive_icon_foreground: "assets/images/ebpco_mark.png"
   ios: true
   remove_alpha_ios: true
 
@@ -80,14 +80,11 @@ flutter:
 
   assets:
     - assets/images/
-    # The blank forms a requirement asks the citizen to sign on paper and
-    # upload (the Building Permit's Unified form and its ancillary forms),
-    # byte for byte the admin portal's `public/assets/permits/`. See
-    # lib/domain/permit_forms.dart.
-    - assets/permits/
+    # No blank permit forms are bundled: each LGU uploads its own in its
+    # settings (GET /lgu forms), see lib/domain/permit_forms.dart.
 
   # Inter, bundled — the design reference's own face (owner decision: take
-  # Teresa-Rizal-Mobile's design and look, change only the color). Bundled
+  # the design reference app's design and look, change only the color). Bundled
   # rather than fetched at runtime so first launch never waits on a font
   # download. SIL Open Font License, see assets/fonts/OFL-Inter.txt.
   fonts:

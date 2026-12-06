@@ -17,10 +17,10 @@ android {
     }
 
     defaultConfig {
-        // The GENERIC eBPCO app's own ID: lguids.com.ph reversed. Never
-        // "ph.gov.castillasorsogon.ebpco" — that is the single-LGU eBPCO
-        // Castilla app's ID: a build carrying it installs OVER that app on a
-        // phone, and an upload with it updates that app's Play Store listing.
+        // The GENERIC eBPCO app's own ID: lguids.com.ph reversed. Never the
+        // single-LGU eBPCO app's ID: a build carrying it installs OVER that
+        // app on a phone, and an upload with it updates that app's Play Store
+        // listing.
         // Until 2026-12-01 this was that ID. It is permanent once the app is
         // on the Play Store, and a Firebase project for push must register
         // this same ID (see firebase_options.dart).

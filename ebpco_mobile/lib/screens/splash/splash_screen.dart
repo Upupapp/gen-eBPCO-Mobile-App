@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../services/lgu_service.dart';
+import '../../widgets/lgu_emblem.dart';
 import '../../core/config/tenant_store.dart';
 import '../onboarding/lgu_picker_screen.dart';
 import 'package:flutter/services.dart';
@@ -108,7 +109,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     border: Border.all(color: SoftColors.gold, width: 5),
                   ),
                   child: Image.asset(
-                    'assets/images/ebpco_seal.png',
+                    neutralMarkAsset,
                     fit: BoxFit.contain,
                   ),
                 ),

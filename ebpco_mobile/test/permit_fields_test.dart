@@ -8,6 +8,7 @@ import 'package:ebpco_mobile/domain/permit_fields.dart';
 import 'package:ebpco_mobile/domain/reviewing_office.dart';
 import 'package:ebpco_mobile/screens/applications/application_detail_screen.dart';
 import 'package:ebpco_mobile/screens/applications/permit_document_screen.dart';
+import 'support/sample_lgu.dart';
 
 /// App 1.0.3, the Citizen Portal's design-review fixes (4 Nov 2026): one
 /// field map for the printed permit, one name per office, the Treasurer's
@@ -92,18 +93,45 @@ PermitDocumentContent _content(
 String _value(List<(String, String)> rows, String label) => rows.firstWhere((r) => r.$1 == label).$2;
 
 void main() {
+  // The LGU's own offices and name: the sample LGU preset (San Jose, Batangas).
+  setUp(useSampleLgu);
+  tearDown(forgetSampleLgu);
+
   group('one name per office (design review I5)', () {
-    test('the backend\'s issuing-office names, word for word; the short forms for chips only', () {
-      expect(Offices.buildingOfficial.name, 'Office of the Building Official (Municipal Engineering Office)');
+    test('the LGU\'s own office names (GET /lgu), word for word; the short forms for chips only', () {
+      expect(Offices.buildingOfficial.name, 'Office of the Building Official');
       expect(Offices.buildingOfficial.short, 'OBO');
-      expect(Offices.zoning.name, 'Municipal Planning and Development Office (Zoning Administrator)');
-      expect(Offices.zoning.short, 'MPDO');
-      expect(Offices.fireStation.name, 'Bureau of Fire Protection — Castilla Fire Station');
+      expect(Offices.zoning.name, 'Zoning Office');
+      expect(Offices.zoning.short, 'Zoning');
+      expect(Offices.fireStation.name, 'Bureau of Fire Protection – San Jose Fire Station');
       expect(Offices.treasurer.name, "Municipal Treasurer's Office");
       expect(municipalTreasurer.name, Offices.treasurer.name);
       expect(municipalTreasurer.short, Offices.treasurer.short);
       expect(municipalEngineer.name, Offices.buildingOfficial.name);
       expect(planningAndDevelopment.name, Offices.zoning.name);
+    });
+
+    test('before the LGU is known: the API\'s generic office names, and no number, email or address', () {
+      forgetSampleLgu();
+      expect(Offices.buildingOfficial.name, 'Office of the Building Official');
+      expect(Offices.zoning.name, 'Planning and Development Office (Zoning Administrator)');
+      expect(Offices.fireStation.name, 'Bureau of Fire Protection');
+      expect(Offices.treasurer.name, "Treasurer's Office");
+      expect(municipalEngineer.mobile, isNull);
+      expect(municipalEngineer.email, isEmpty);
+      expect(municipalHallAddress, isEmpty);
+      expect(onsitePaymentWhere, "Pay at the Treasurer's Office (Cashier). Bring your Order of Payment.");
+    });
+
+    test('an office\'s published number, email and address come from the LGU\'s settings', () {
+      useSampleLgu(sampleLguBody(
+        contact: {'address': 'Municipal Hall, Poblacion Barangay I, San Jose, Batangas'},
+        offices: {'obo': sampleOffice('Office of the Building Official', 'OBO', email: 'obo@example.gov.ph', phone: '0917 000 0000')},
+      ));
+      expect(municipalEngineer.email, 'obo@example.gov.ph');
+      expect(municipalEngineer.mobile, '0917 000 0000');
+      expect(municipalHallAddress, 'Municipal Hall, Poblacion Barangay I, San Jose, Batangas');
+      expect(municipalTreasurer.place, 'Municipal Hall, Poblacion Barangay I, San Jose, Batangas');
     });
 
     test('each permit type\'s documents name its issuer from the registry', () {
@@ -242,7 +270,7 @@ void main() {
     test('the footer: GCash says so; one paid in person names the Treasurer\'s stamped original', () {
       expect(
         PaymentDocumentText.receiptFooter(verified: true, method: 'GCash', reference: 'GC-TEST-AB12', orNumber: 'OR-1'),
-        'This is an electronic copy of an Official Receipt recorded by the Municipality of Castilla, Sorsogon. '
+        'This is an electronic copy of an Official Receipt recorded by the Municipality of San Jose, Batangas. '
         'Paid online through GCash, ref GC-TEST-AB12; OR no. OR-1 recorded by the Cashier.',
       );
       expect(
@@ -264,8 +292,15 @@ void main() {
     test('the Order of Payment says where to pay as the pay screen does', () {
       expect(
         PaymentDocumentText.orderPayNote('2026.1'),
-        "Fee schedule 2026.1. Pay the full amount at the Municipal Treasurer's Office (Cashier), Castilla Town Hall, "
+        "Fee schedule 2026.1. Pay the full amount at the Municipal Treasurer's Office (Cashier) "
         'and keep the Official Receipt it gives you.',
+        reason: 'no place is published in the sample preset, so none is named',
+      );
+      useSampleLgu(sampleLguBody(contact: {'address': 'Municipal Hall, San Jose, Batangas'}));
+      expect(
+        PaymentDocumentText.orderPayNote('2026.1'),
+        "Fee schedule 2026.1. Pay the full amount at the Municipal Treasurer's Office (Cashier), Municipal Hall, "
+        'San Jose, Batangas, and keep the Official Receipt it gives you.',
       );
       expect(PaymentDocumentText.orderPayNote(null), startsWith("Pay the full amount at the Municipal Treasurer's Office"));
       expect(PaymentDocumentText.orderFooter, endsWith("Present it at the Municipal Treasurer's Office when you pay."));

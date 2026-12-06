@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 /// Centralized haptic feedback, named by *when it's allowed to fire* rather
 /// than by the underlying Flutter API. House rules, ported as-is from the
-/// design reference (Teresa-Rizal-Mobile) because they're sound for any app:
+/// design reference app because they're sound for any app:
 ///   - never on keystrokes or passive scrolling
 ///   - never repeatedly on a failed/retried action
 ///   - never as the *only* signal a state changed — always paired with a

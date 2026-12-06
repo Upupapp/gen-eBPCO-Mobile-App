@@ -25,9 +25,9 @@ plugins {
     // to yet — it still applies its own `org.jetbrains.kotlin.android`
     // plugin the old way, which AGP 9 refuses to compile
     // (GeneratedPluginRegistrant.java: "cannot find symbol FilePickerPlugin",
-    // hit live on the Android 16 emulator build). Same fix, same reasoning,
-    // as Teresa-Rizal-Mobile-main's own settings.gradle.kts (a different
-    // project, same file_picker version, same underlying Gradle conflict).
+    // hit live on the Android 16 emulator build). The same fix another
+    // Flutter project of ours needed (same file_picker version, same
+    // underlying Gradle conflict).
     // Revisit this pin once file_picker ships a Built-in-Kotlin-compatible
     // release.
     id("com.android.application") version "8.11.1" apply false

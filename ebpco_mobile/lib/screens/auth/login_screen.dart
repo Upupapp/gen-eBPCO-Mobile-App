@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/lgu_service.dart';
+import '../../domain/lgu_place.dart';
+import '../../widgets/lgu_emblem.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -15,8 +17,9 @@ import 'register_screen.dart';
 /// Sign in, against the real `/auth/token`.
 ///
 /// The same language as onboarding, so the first two screens read as one
-/// app: a hero with the curved edge, here the Castilla Town Hall under the
-/// municipality's red, the seal sitting on the curve, then the form. Forgot
+/// app: a hero with the curved edge, here the LGU's own photo (or a plain
+/// panel in its colours) under its brand colour, its seal (or the neutral eBPCO
+/// mark) sitting on the curve, then the form. All of it from `GET /lgu`. Forgot
 /// password sits with the field it is about; Create account is its own
 /// button under "New to eBPCO?", not a link competing with it.
 class LoginScreen extends StatefulWidget {
@@ -212,14 +215,21 @@ class _Hero extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset('assets/images/castilla_town_hall.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xB87A1220), Color(0xD1A5182A), Color(0xEBC81E2C)],
-                        stops: [0, 0.55, 1],
+                  const LguPhotoPanel(alignment: Alignment(0, -0.2)),
+                  ListenableBuilder(
+                    listenable: LguService.instance,
+                    builder: (context, _) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            LguService.instance.deep.withValues(alpha: 0.72),
+                            LguService.instance.primary.withValues(alpha: 0.82),
+                            LguService.instance.primary.withValues(alpha: 0.92),
+                          ],
+                          stops: const [0, 0.55, 1],
+                        ),
                       ),
                     ),
                   ),
@@ -227,10 +237,14 @@ class _Hero extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(24, top + 26, 24, 0),
                     child: Column(
                       children: [
-                        Text(
-                          'MUNICIPALITY OF CASTILLA · SORSOGON',
-                          textAlign: TextAlign.center,
-                          style: SoftType.eyebrow.copyWith(color: const Color(0xD9FFFFFF), fontSize: 12, letterSpacing: 1.6),
+                        // "MUNICIPALITY OF SAN JOSE · BATANGAS", from the LGU's settings.
+                        ListenableBuilder(
+                          listenable: LguService.instance,
+                          builder: (context, _) => Text(
+                            lguEyebrow(),
+                            textAlign: TextAlign.center,
+                            style: SoftType.eyebrow.copyWith(color: const Color(0xD9FFFFFF), fontSize: 12, letterSpacing: 1.6),
+                          ),
                         ),
                         const SizedBox(height: 10),
                         Text('eBPCO', style: SoftType.hero.copyWith(color: SoftColors.white, fontSize: 46, letterSpacing: -1)),
@@ -262,7 +276,7 @@ class _Hero extends StatelessWidget {
                   border: Border.all(color: SoftColors.gold, width: 2),
                   boxShadow: SoftShadows.seal,
                 ),
-                child: Image.asset('assets/images/ebpco_seal.png', fit: BoxFit.contain),
+                child: const LguSeal(),
               ),
             ),
           ),

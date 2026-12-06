@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../services/lgu_service.dart';
+import '../../widgets/lgu_emblem.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -280,7 +281,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   height: 46,
                   padding: const EdgeInsets.all(2),
                   decoration: const BoxDecoration(color: SoftColors.white, shape: BoxShape.circle, boxShadow: SoftShadows.seal),
-                  child: Image.asset('assets/images/ebpco_seal.png', fit: BoxFit.contain),
+                  child: const LguSeal(),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -289,7 +290,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Text(LguService.instance.displayName, style: SoftType.tileTitle.copyWith(fontSize: 16)),
                       const SizedBox(height: 2),
-                      Text('Province of Sorsogon · eBPCO citizen account', style: SoftType.tileSub),
+                      Text(
+                        // The LGU's own province (GET /lgu), under its name above.
+                        LguService.instance.provinceName.isEmpty
+                            ? 'eBPCO citizen account'
+                            : 'Province of ${LguService.instance.provinceName} · eBPCO citizen account',
+                        style: SoftType.tileSub,
+                      ),
                     ],
                   ),
                 ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Soft-widget tokens — the design reference's (Teresa-Rizal-Mobile)
+/// Soft-widget tokens — the design reference app's
 /// `theme/soft_widget.dart`, ported with ONE change, per the owner's
 /// instruction ("design only and overall look... the color only"): every
 /// blue in that file is replaced by eBPCO's red from the web portals' own

@@ -1,4 +1,5 @@
 import 'lgu_contact.dart';
+import 'lgu_place.dart';
 
 /// Single-sourced Terms & Conditions / Privacy Policy copy — ported
 /// verbatim from `ebpco-user-portal/src/app/core/domain/legal-copy.ts` so
@@ -6,15 +7,16 @@ import 'lgu_contact.dart';
 /// Never invent an LGU fact to fill a gap here: retention period, the Data
 /// Protection Officer's name, and the list of recipient offices are the
 /// Municipality's to state, and are said to be "not yet determined" where
-/// they are, rather than guessed.
+/// they are, rather than guessed. The LGU is named from its own settings
+/// (`GET /lgu`), never from this file.
 const String termsConditionsText =
     'By using eBPCO, you agree to provide accurate information for every permit application and to comply with all '
     'applicable national and local regulations, including PD 1096 (National Building Code) and RA 9514 (Fire Code of '
     'the Philippines).';
 
-const String privacyPolicyText =
+String get privacyPolicyText =>
     'Your account, applications, documents, payments and businesses are genuinely created, transmitted and stored by '
-    'the Municipality of Castilla.';
+    '$theLguName.';
 
 class LegalSection {
   final String heading;
@@ -27,9 +29,9 @@ class LegalSection {
 /// one sentence). Each term describes what eBPCO and the office actually do,
 /// and none invents an LGU fact: no fee, deadline or processing time appears
 /// here that the Municipality has not published.
-final List<LegalSection> termsSections = [
+List<LegalSection> get termsSections => [
   LegalSection('Using eBPCO', [
-    "eBPCO is the Municipality of Castilla's online service for applying for building and related permits, following "
+    "eBPCO is $theLguName's online service for applying for building and related permits, following "
         'an application through each office, paying its fees and collecting the permit. These terms apply whenever '
         'you use it, on the citizen portal or on this app.',
     termsConditionsText,
@@ -78,7 +80,7 @@ final List<LegalSection> termsSections = [
   ]),
 ];
 
-final List<LegalSection> privacyPolicySections = [
+List<LegalSection> get privacyPolicySections => [
   LegalSection('What eBPCO does with your data today', [
     privacyPolicyText,
     'A document you attach is stored in full, not recorded by name only, and is retained for as long as your '
@@ -89,12 +91,9 @@ final List<LegalSection> privacyPolicySections = [
         'and whether it has been released, never your personal details.',
   ]),
   LegalSection('Who will control your data once eBPCO goes live', [
-    'The personal information controller is the Local Government Unit of Castilla, Sorsogon. The Municipality '
-        'states on its own permit forms that "all information we collect through this form shall be kept '
-        'confidential by the Local Government Unit of Castilla and shall be used solely for legal purposes as '
-        'mandated by the Data Privacy Act and other relevant laws."',
-    'You can reach the ${municipalEngineer.name} at ${municipalEngineer.mobile} or ${municipalEngineer.email}, '
-        'or in person at $municipalHallAddress.',
+    'The personal information controller is $theLguUnit. What you give through eBPCO is kept confidential and '
+        'used solely for legal purposes as mandated by the Data Privacy Act and other relevant laws.',
+    reachTheBuildingOfficial(),
   ]),
   LegalSection('What eBPCO will collect', [
     'To create an account: your first, middle and last name, date of birth, sex, civil status, nationality, email '
@@ -124,3 +123,22 @@ final List<LegalSection> privacyPolicySections = [
         'PD 1096 permit issuance), not withheld until these specifics arrive.',
   ]),
 ];
+
+/// "You can reach the Office of the Building Official at 0917 123 4567 or
+/// obo@example.gov.ph, or in person at the Municipal Hall.", saying only what
+/// the LGU published.
+String reachTheBuildingOfficial() {
+  final office = municipalEngineer;
+  final ways = [
+    ?office.mobile,
+    if (office.email.isNotEmpty) office.email,
+  ];
+  final at = ways.isEmpty ? '' : ' at ${ways.join(' or ')}';
+  final address = municipalHallAddress;
+  if (address.isEmpty) {
+    return ways.isEmpty
+        ? 'You can reach the ${office.name} through ${theLguName.replaceFirst('the ', 'the offices of the ')}.'
+        : 'You can reach the ${office.name}$at.';
+  }
+  return 'You can reach the ${office.name}$at, or in person at $address.';
+}

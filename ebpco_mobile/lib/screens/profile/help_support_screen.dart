@@ -20,7 +20,8 @@ class HelpSupportScreen extends StatefulWidget {
   State<HelpSupportScreen> createState() => _HelpSupportScreenState();
 }
 
-const _faqs = [
+/// The answers name the chosen LGU's own offices and address (`GET /lgu`).
+List<({String q, String a})> get _faqs => [
   (
     q: 'How do I apply for a permit?',
     a: 'Go to Permit Services, choose the permit type for your project, review the required documents, then start '
@@ -38,7 +39,8 @@ const _faqs = [
   ),
   (
     q: 'What payment methods are accepted?',
-    a: "Onsite payment at the Municipal Treasurer's Office (Cashier), Castilla Town Hall. Bank transfer is not "
+    a: 'Onsite payment at the ${municipalTreasurer.name} (${municipalTreasurer.cashierLabel})'
+        '${municipalTreasurer.place.isEmpty ? '' : ', ${municipalTreasurer.place}'}. Bank transfer is not '
         'available yet — the Municipality has not published a deposit account, so do not transfer permit fees to any '
         'account you have not confirmed with the Municipality directly.',
   ),
@@ -65,7 +67,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const offices = [municipalEngineer, planningAndDevelopment];
+    final offices = [municipalEngineer, planningAndDevelopment];
 
     return SoftPageScaffold(
       title: 'Help & Support',
@@ -116,34 +118,40 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SoftIconTile(icon: Icons.place_outlined, size: 40),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(municipalHallAddress, style: SoftType.body.copyWith(color: SoftColors.ink))),
-                  ],
-                ),
-                for (final office in offices) ...[
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: SoftColors.line)),
+                // The LGU's published address; left out when it published none.
+                if (municipalHallAddress.isNotEmpty)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SoftIconTile(icon: Icons.place_outlined, size: 40),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(municipalHallAddress, style: SoftType.body.copyWith(color: SoftColors.ink))),
+                    ],
+                  ),
+                for (final (i, office) in offices.indexed) ...[
+                  if (i > 0 || municipalHallAddress.isNotEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: SoftColors.line)),
                   Text(office.name, style: SoftType.tileTitle.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(office.handles, style: SoftType.tileSub),
                   const SizedBox(height: 8),
                   if (office.mobile != null) Text('Mobile: ${office.mobile}', style: SoftType.body.copyWith(color: SoftColors.ink)),
-                  GestureDetector(
-                    onTap: () => _copyEmail(office.email),
-                    child: Text('Email: ${office.email}', style: SoftType.body.copyWith(color: SoftColors.primary)),
-                  ),
+                  if (office.email.isNotEmpty)
+                    GestureDetector(
+                      onTap: () => _copyEmail(office.email),
+                      child: Text('Email: ${office.email}', style: SoftType.body.copyWith(color: SoftColors.primary)),
+                    ),
                 ],
                 const SizedBox(height: 14),
                 Text(inquiryTurnaround, style: SoftType.body),
-                const SizedBox(height: 14),
-                SoftPillButton(
-                  label: 'Email the ${municipalEngineer.shortName}',
-                  icon: Icons.mail_outline_rounded,
-                  onPressed: () => _copyEmail(municipalEngineer.email),
-                ),
+                if (municipalEngineer.email.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  SoftPillButton(
+                    label: 'Email the ${municipalEngineer.shortName}',
+                    icon: Icons.mail_outline_rounded,
+                    onPressed: () => _copyEmail(municipalEngineer.email),
+                  ),
+                ],
               ],
             ),
           ),

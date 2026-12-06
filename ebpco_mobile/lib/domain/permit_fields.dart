@@ -17,6 +17,7 @@ import 'assessment_view.dart';
 import 'dates.dart';
 import 'display.dart';
 import 'lgu_contact.dart';
+import 'lgu_place.dart';
 import 'models.dart';
 import 'occupancy.dart';
 import 'property_address.dart';
@@ -244,9 +245,9 @@ PermitDocumentContent permitDocumentContent({
     permitNumber: permit?.permitNumber,
     footer: [
       issued
-          ? 'This is a system-generated document issued by the Municipality of Castilla, Sorsogon.'
+          ? 'This is a system-generated document issued by $theLgu.'
           : 'This is a system-generated preview produced by the eBPCO portal. It is not an issued permit and has '
-              'no legal effect. Only the Municipality of Castilla, Sorsogon issues permits.',
+              'no legal effect. Only $theLgu issues permits.',
       // The application's reference number, never its internal id.
       'Document Ref. ${app.displayReference} · Generated ${formatMoment(now ?? DateTime.now())} · Page 1 of 1',
     ],
@@ -258,12 +259,13 @@ abstract final class PaymentDocumentText {
   /// The Order of Payment's note under its fees.
   static String orderPayNote(String? feeScheduleVersion) =>
       '${feeScheduleVersion == null ? '' : 'Fee schedule $feeScheduleVersion. '}Pay the full amount at the '
-      '${municipalTreasurer.name} (${municipalTreasurer.cashierLabel}), ${municipalTreasurer.place}, and keep the '
+      '${municipalTreasurer.name} (${municipalTreasurer.cashierLabel})'
+      '${municipalTreasurer.place.isEmpty ? '' : ', ${municipalTreasurer.place},'} and keep the '
       'Official Receipt it gives you.';
 
   /// The Order of Payment's footer.
-  static const orderFooter = 'A copy of the Order of Payment issued through eBPCO by the Municipality of Castilla, '
-      "Sorsogon. Present it at the Municipal Treasurer's Office when you pay.";
+  static String get orderFooter => 'A copy of the Order of Payment issued through eBPCO by $theLgu. '
+      'Present it at the ${municipalTreasurer.name} when you pay.';
 
   /// The receipt's footer: a GCash payment has no stamped paper receipt to
   /// call the original (whether the Treasurer issues one is a question for
@@ -275,16 +277,16 @@ abstract final class PaymentDocumentText {
     String? orNumber,
   }) {
     if (verified && method == 'GCash') {
-      return 'This is an electronic copy of an Official Receipt recorded by the Municipality of Castilla, Sorsogon. '
+      return 'This is an electronic copy of an Official Receipt recorded by $theLgu. '
           'Paid online through GCash, ref $reference; OR no. $orNumber recorded by the '
           '${municipalTreasurer.cashierLabel}.';
     }
     if (verified) {
-      return 'This is an electronic copy of an Official Receipt recorded by the Municipality of Castilla, Sorsogon. '
+      return 'This is an electronic copy of an Official Receipt recorded by $theLgu. '
           'The stamped paper receipt from the ${municipalTreasurer.name} is the original.';
     }
     return 'This is a system-generated preview produced by the eBPCO portal. It is not an issued Official Receipt '
-        "and has no legal effect. Only the Municipality of Castilla's Treasurer's Office issues an Official Receipt, "
+        'and has no legal effect. Only the ${municipalTreasurer.name} of $theLguName issues an Official Receipt, '
         'upon verifying a payment it actually received.';
   }
 

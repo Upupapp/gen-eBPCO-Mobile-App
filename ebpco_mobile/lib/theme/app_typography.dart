@@ -4,7 +4,7 @@ import 'app_colors.dart';
 import 'soft_widget.dart';
 
 /// Text styles on **Inter**, bundled — the design reference's own face
-/// (Teresa-Rizal-Mobile). Owner decision: take that app's design and look,
+/// (the design reference app). Owner decision: take that app's design and look,
 /// change only the color, so the type follows the reference rather than
 /// the web portals' Gothic A1. Headlines use the static SemiBold instance
 /// with the reference's tight negative tracking.

@@ -34,8 +34,8 @@ String addressLine(List<String?> parts) =>
 
 final _barangayPrefix = RegExp(r'^(brgy\.?|barangay)\s+', caseSensitive: false);
 
-/// A barangay as the standard writes it (EV-19): "Brgy. Bonga" in lists and
-/// running text, "Barangay Bonga" on papers ([paper]). Empty when there is
+/// A barangay as the standard writes it (EV-19): "Brgy. Aguila" in lists and
+/// running text, "Barangay Aguila" on papers ([paper]). Empty when there is
 /// none; a name already written with either prefix is not prefixed twice.
 String barangayLabel(String? barangay, {bool paper = false}) {
   final name = (barangay?.trim() ?? '').replaceFirst(_barangayPrefix, '');

@@ -10,6 +10,7 @@ import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/dates.dart';
 import '../../domain/lgu_contact.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/models.dart';
 import '../../domain/payment_methods.dart';
 import '../../domain/status_map.dart';
@@ -598,14 +599,14 @@ class _PaymentFlowScreenState extends State<PaymentFlowScreen> with WidgetsBindi
             Text('Bank transfer is not available yet', style: SoftType.tileTitle.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: SoftColors.pendingInk)),
             const SizedBox(height: 6),
             Text(
-              'The Municipality of Castilla has not published a deposit account for permit fees. '
+              '${sentenceStart(theLguName)} has not published a deposit account for permit fees. '
               'Do not transfer permit fees to any account you have not confirmed with the Municipality directly.',
               style: SoftType.body.copyWith(color: SoftColors.ink),
             ),
             const SizedBox(height: 8),
             Text(
               'Use Onsite Payment instead, or confirm the current payment arrangements with the '
-              '${municipalTreasurer.name} at $municipalHallAddress.',
+              '${municipalTreasurer.name}${municipalHallAddress.isEmpty ? '' : ' at $municipalHallAddress'}.',
               style: SoftType.body.copyWith(color: SoftColors.ink),
             ),
           ],

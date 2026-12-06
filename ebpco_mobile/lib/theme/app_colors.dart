@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 /// from the Admin Portal's `_tokens.scss` — "shared institutional
 /// identity", per that file's own comment). Do not invent a color here: if
 /// something is needed that isn't below, it should come from that token
-/// file first, the same rule the design reference (Teresa-Rizal-Mobile,
-/// a different client's app kept only for its shell/layout shape) enforced
+/// file first, the same rule the design reference (a different client's
+/// app kept only for its shell/layout shape) enforced
 /// for its own palette.
 ///
 /// This app has no "navy" scale — the reference did, for its own dark

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/lgu_service.dart';
+import '../../widgets/lgu_emblem.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,7 +40,7 @@ class _Slide {
 }
 
 /// The citizen portal's own onboarding copy (`onboarding.page.ts`, three
-/// slides, dark line + Castilla-red accent line), laid out in the design
+/// slides, dark line + brand-colour accent line), laid out in the design
 /// reference's welcome structure. Illustrations are eBPCO's own brand art
 /// (eBPCO-Web/assets/images), not the reference app's photographs.
 const _slides = [
@@ -222,7 +223,7 @@ class _SlideView extends StatelessWidget {
                         margin: const EdgeInsets.only(top: 8),
                         padding: const EdgeInsets.all(3),
                         decoration: const BoxDecoration(color: SoftColors.white, shape: BoxShape.circle, boxShadow: SoftShadows.seal),
-                        child: Image.asset('assets/images/ebpco_seal.png'),
+                        child: const LguSeal(),
                       ),
                     ),
                   ),

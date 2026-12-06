@@ -9,7 +9,7 @@ import 'package:ebpco_mobile/widgets/requirement_heading.dart';
 /// the list, and a "Hard copies: n" chip only on a document that needs paper
 /// (design review I13). The same words as the citizen portal's wizard and
 /// Requirements window.
-const _bfpNote = 'The BFP requires a hard copy. Submit it at the Castilla Fire Station.';
+const _bfpNote = 'The BFP requires a hard copy. Submit it at the San Jose Fire Station.';
 
 Future<void> _pump(WidgetTester tester, RequirementDoc doc) => tester.pumpWidget(
       MaterialApp(

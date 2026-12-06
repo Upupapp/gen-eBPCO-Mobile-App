@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../services/lgu_service.dart';
+import 'lgu_emblem.dart';
+
 /// The citizen portal's printable documents (`.doc-generated-*` in its
 /// styles.scss) as widgets: an A4 page that looks like paper, not like an app
 /// card — serif body, black rules, uppercase headings, dotted field rows, a
@@ -194,6 +197,8 @@ class PaperHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = _sans.copyWith(fontSize: 12);
+    final province = LguService.instance.provinceName;
+    final issuer = LguService.instance.officialName ?? '';
     return Container(
       padding: const EdgeInsets.only(bottom: 10),
       margin: const EdgeInsets.only(bottom: 10),
@@ -201,23 +206,27 @@ class PaperHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset('assets/images/ebpco_seal.png', width: 52, height: 52, fit: BoxFit.contain),
+          const LguSeal(width: 52, height: 52),
           const SizedBox(width: 12),
           // Flexible, so a long office name wraps on a phone instead of running off the page.
           Flexible(
             child: Column(
               children: [
                 Text('Republic of the Philippines', textAlign: TextAlign.center, style: line),
-                Text(
-                  _isBfp ? 'Department of the Interior and Local Government' : 'Province of Sorsogon',
-                  textAlign: TextAlign.center,
-                  style: line,
-                ),
-                Text(
-                  _isBfp ? 'Bureau of Fire Protection' : 'Municipality of Castilla',
-                  textAlign: TextAlign.center,
-                  style: _sans.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
-                ),
+                // The LGU's province and official name (`GET /lgu`); a line it
+                // has not set is left out, never filled with another LGU's.
+                if (_isBfp || province.isNotEmpty)
+                  Text(
+                    _isBfp ? 'Department of the Interior and Local Government' : 'Province of $province',
+                    textAlign: TextAlign.center,
+                    style: line,
+                  ),
+                if (_isBfp || issuer.isNotEmpty)
+                  Text(
+                    _isBfp ? 'Bureau of Fire Protection' : issuer,
+                    textAlign: TextAlign.center,
+                    style: _sans.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  ),
                 Text(office, textAlign: TextAlign.center, style: _sans.copyWith(fontSize: 11.5, color: _muted)),
               ],
             ),

@@ -1,6 +1,6 @@
 /// Spacing scale matching Tailwind's default 4px-based scale, which both
 /// eBPCO web portals use throughout. Structural, not a color token — kept
-/// identical to the design reference's own scale (Teresa-Rizal-Mobile),
+/// identical to the design reference app's own scale,
 /// per the owner's "design/look only" instruction.
 class AppSpacing {
   AppSpacing._();

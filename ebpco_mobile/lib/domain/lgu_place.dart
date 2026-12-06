@@ -27,6 +27,39 @@ String get lguProvince => LguService.instance.provinceName;
 /// time rather than capturing it in a field initialiser.
 String get lguPostalCode => LguService.instance.postalCode;
 
+String _foldPlace(String? value) => (value ?? '').toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+
+final _barangayMarker = RegExp(r'^(barangay|brgy|bgy|brg)\.?\s*');
+
+/// The list's spelling of a barangay typed in any case, with or without
+/// "Brgy."/"Barangay"/"Bgy.", or null when it is not one of this LGU's
+/// barangays (the server's `matchBarangay`, standards round 6 Dec 2026).
+/// A name that itself starts with "Barangay" ("Barangay I") matches as typed.
+String? lguBarangayNamed(String? typed) {
+  final folded = _foldPlace(typed);
+  final key = folded.replaceFirst(_barangayMarker, '');
+  if (key.isEmpty) return null;
+  for (final barangay in lguBarangays) {
+    final listed = _foldPlace(barangay);
+    if (listed == key || listed == folded) return barangay;
+  }
+  return null;
+}
+
+String _foldTown(String? value) => (value ?? '').toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+
+/// An address in this LGU's own town ("San Jose", "san jose ",
+/// "Municipality of San Jose", the official name), where the barangay is one
+/// of this LGU's (the server's in-town check). False while the LGU is not yet
+/// known, so nothing is refused against an empty list.
+bool isLguCity(String? city) {
+  final town = _foldTown(lguCity);
+  if (town.isEmpty) return false;
+  final folded = _foldTown(city);
+  if (folded.isEmpty) return false;
+  return folded == town || folded == 'municipalityof$town' || folded == _foldTown(LguService.instance.officialName);
+}
+
 const List<String> nationalities = [
   'American', 'Australian', 'Bangladeshi', 'British', 'Bruneian', 'Burmese', 'Cambodian', 'Canadian',
   'Chinese', 'Emirati', 'Filipino', 'French', 'German', 'Indian', 'Indonesian', 'Italian', 'Japanese',

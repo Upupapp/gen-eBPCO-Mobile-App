@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/session_service.dart';
+import '../../services/status_map_loader.dart';
 import '../../theme/soft_widget.dart';
 import '../auth/login_screen.dart';
 import '../home/root_shell.dart';
@@ -58,6 +59,10 @@ class _SplashScreenState extends State<SplashScreen> {
     // does. Someone opening the app to see whether their permit was released
     // must not wait on a colour.
     unawaited(LguService.instance.load());
+    // The one status map (standards round): the bundled copy until it answers.
+    // Started here, not in main(), because the API serves it per municipality
+    // like every other call, and the municipality is known only from here on.
+    unawaited(StatusMapLoader.instance.ensure());
 
     final session = context.read<SessionService>();
     await session.restore();

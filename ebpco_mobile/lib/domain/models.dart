@@ -5,8 +5,11 @@
 /// what this app imagines it sends.
 library;
 
+import '../theme/app_status.dart';
 import 'account_verification.dart';
 import 'applying_as.dart';
+import 'dates.dart';
+import 'status_map.dart';
 
 class Pledge {
   final int pledgedWorkingDays;
@@ -85,6 +88,11 @@ class ApplicationSummary {
   final String? businessId;
   final String? businessName;
   final String? location;
+
+  /// The site's barangay and street/purok (standards round, ED-12), when the
+  /// server sends them; [location] is the one line built from them.
+  final String? siteBarangay;
+  final String? siteStreet;
   final String? renewsPermitNumber;
   final String? priorPermitClaim;
   /// The raw, 20-value internal status (e.g. "Under Evaluation"); one the
@@ -113,6 +121,8 @@ class ApplicationSummary {
     required this.businessId,
     required this.businessName,
     required this.location,
+    this.siteBarangay,
+    this.siteStreet,
     required this.renewsPermitNumber,
     required this.priorPermitClaim,
     required this.lifecycleStatus,
@@ -157,16 +167,26 @@ class ApplicationSummary {
   /// Release", and one waiting on the citizen read as the office still working on it.
   /// Out for Delivery (ebpco-api 070) is on its way by courier, not waiting at
   /// the office; it still counts as Ready for Release.
+  /// Expired (standards round, 6 Dec 2026, EV-01) reads Expired even from an
+  /// older server, whose `applicantStatus` still said Rejected for it.
   String get statusLabel => switch (lifecycleStatus) {
         'Cancelled' => 'Cancelled',
+        'Expired' => 'Expired',
         'Out for Delivery' => 'Out for Delivery',
         'Released' => 'Released',
         'Completed' => 'Completed',
         'Payment Verified' || 'For Approval' => 'Payment Verified',
         'Revision Required' => 'Revision Required',
         'Assessed' => 'Awaiting Payment',
-        _ => applicantStatus,
+        _ => StatusMap.instance.entry(StatusFamily.applicantStatus, applicantStatus).label,
       };
+
+  /// The pill: [statusLabel] in the status map's colour.
+  StatusEntry get statusEntry => applicationStatusEntry(
+        lifecycleStatus: lifecycleStatus,
+        applicantStatus: applicantStatus,
+        label: statusLabel,
+      );
 
   /// A draft's number, since server migration 064 (QA TC-37, 2026-10-03), is a
   /// `DRAFT-` placeholder: the official E-BPCO number is assigned when the
@@ -194,6 +214,8 @@ class ApplicationSummary {
       businessId: businessId,
       businessName: json['businessName'] as String?,
       location: json['location'] as String?,
+      siteBarangay: json['siteBarangay'] as String?,
+      siteStreet: json['siteStreet'] as String?,
       renewsPermitNumber: json['renewsPermitNumber'] as String?,
       priorPermitClaim: json['priorPermitClaim'] as String?,
       lifecycleStatus: json['lifecycleStatus'] as String,
@@ -276,6 +298,9 @@ class RenewalCheck {
   final String? businessName;
   final String? issuedDate;
 
+  /// The Manila day it was issued, "YYYY-MM-DD" (standards round); null from an older server.
+  final String? issuedOn;
+
   const RenewalCheck({
     required this.valid,
     this.reason,
@@ -284,6 +309,7 @@ class RenewalCheck {
     this.permitType,
     this.businessName,
     this.issuedDate,
+    this.issuedOn,
   });
 
   factory RenewalCheck.fromJson(Map<String, dynamic> json) {
@@ -296,6 +322,7 @@ class RenewalCheck {
       permitType: permit?['permitType'] as String?,
       businessName: permit?['businessName'] as String?,
       issuedDate: permit?['issuedDate'] as String?,
+      issuedOn: permit?['issuedOn'] as String?,
     );
   }
 }
@@ -556,6 +583,15 @@ class PermitRelease {
 class PermitInfo {
   final String permitNumber;
   final String issuedDate;
+
+  /// The Manila day it was issued, "YYYY-MM-DD" (standards round, 6 Dec
+  /// 2026): what screens show, as "Dec 6, 2026". An older server sends none;
+  /// [issuedDay] then takes the instant's Manila day.
+  final String? issuedOn;
+
+  /// The same day as the paper prints it, "December 6, 2026" (owner, EV-21).
+  final String? issuedOnText;
+
   final String? scope;
   final List<String> conditions;
   final PermitRelease? release;
@@ -577,6 +613,8 @@ class PermitInfo {
   const PermitInfo({
     required this.permitNumber,
     required this.issuedDate,
+    this.issuedOn,
+    this.issuedOnText,
     required this.scope,
     required this.conditions,
     required this.release,
@@ -591,6 +629,8 @@ class PermitInfo {
     return PermitInfo(
       permitNumber: json['permitNumber'] as String,
       issuedDate: json['issuedDate'] as String,
+      issuedOn: json['issuedOn'] as String?,
+      issuedOnText: json['issuedOnText'] as String?,
       scope: json['scope'] as String?,
       conditions: (json['conditions'] as List<dynamic>?)?.cast<String>() ?? const [],
       release: releaseJson == null ? null : PermitRelease.fromJson(releaseJson),
@@ -605,6 +645,17 @@ class PermitInfo {
             )
           : null,
     );
+  }
+
+  /// The day it was issued for a screen: `issuedOn`, else the instant's day
+  /// in Manila ("Dec 6, 2026").
+  String get issuedDay => formatDate(issuedOn ?? issuedDate);
+
+  /// The day it was issued for the paper: `issuedOnText` ("December 6,
+  /// 2026"), else the screen's day.
+  String get issuedDayOnPaper {
+    final text = issuedOnText?.trim() ?? '';
+    return text.isNotEmpty ? text : issuedDay;
   }
 }
 
@@ -705,10 +756,19 @@ class CitizenProfile {
   final String? civilStatus;
   final String? nationality;
 
+  /// Jr., Sr., II, III, IV or V; null for none (standards round, 6 Dec 2026).
+  final String? suffix;
+
+  /// The server's display name, "Juan S. Dela Cruz Jr." — null from an older
+  /// server. Shown as it comes: the app never re-cases or splits a name.
+  final String? name;
+
   const CitizenProfile({
     required this.firstName,
     required this.middleName,
     required this.lastName,
+    this.suffix,
+    this.name,
     required this.mobileNumber,
     required this.street,
     required this.barangay,
@@ -721,7 +781,13 @@ class CitizenProfile {
     required this.nationality,
   });
 
-  String get fullName => [firstName, middleName, lastName].where((p) => p != null && p.isNotEmpty).join(' ');
+  /// The name screens show: the server's `name`; an older server's parts
+  /// joined as they were typed.
+  String get fullName {
+    final given = name?.trim() ?? '';
+    if (given.isNotEmpty) return given;
+    return [firstName, middleName, lastName, suffix].map((p) => p?.trim() ?? '').where((p) => p.isNotEmpty).join(' ');
+  }
 
   static Map<String, dynamic> _base(Map<String, dynamic> json) => json;
 
@@ -731,6 +797,8 @@ class CitizenProfile {
       firstName: j['firstName'] as String?,
       middleName: j['middleName'] as String?,
       lastName: j['lastName'] as String?,
+      suffix: j['suffix'] as String?,
+      name: j['name'] as String?,
       mobileNumber: j['mobileNumber'] as String?,
       street: j['street'] as String?,
       barangay: j['barangay'] as String?,
@@ -772,6 +840,8 @@ class MeProfile extends CitizenProfile {
     required super.firstName,
     required super.middleName,
     required super.lastName,
+    super.suffix,
+    super.name,
     required super.mobileNumber,
     required super.street,
     required super.barangay,
@@ -799,6 +869,8 @@ class MeProfile extends CitizenProfile {
       firstName: base.firstName,
       middleName: base.middleName,
       lastName: base.lastName,
+      suffix: base.suffix,
+      name: base.name,
       mobileNumber: base.mobileNumber,
       street: base.street,
       barangay: base.barangay,
@@ -851,14 +923,34 @@ class Business {
         id: json['id'] as String,
         name: json['name'] as String,
         category: json['category'] as String,
-        street: json['street'] as String,
+        // May be null since the standards round (no placeholder street is stored); shown "—".
+        street: json['street'] as String? ?? '',
         barangay: json['barangay'] as String,
         city: json['city'] as String,
         province: json['province'] as String,
-        registrationNumber: json['registrationNumber'] as String,
-        dateRegistered: json['dateRegistered'] as String,
+        registrationNumber: json['registrationNumber'] as String? ?? '',
+        dateRegistered: json['dateRegistered'] as String? ?? '',
         status: json['status'] as String,
         importedBeforeEbpco: json['importedBeforeEbpco'] == true,
+      );
+}
+
+/// A business as saved, and what the server warns about it (standards round,
+/// ED-08): `warnings` [{code: 'same-name', message, businessId}] — the same
+/// owner already has a business with the same name. Shown, never blocking;
+/// an older server sends none.
+class BusinessSaved {
+  final Business business;
+  final List<String> warnings;
+  const BusinessSaved(this.business, this.warnings);
+
+  factory BusinessSaved.fromJson(Map<String, dynamic> json) => BusinessSaved(
+        Business.fromJson(json),
+        [
+          for (final warning in (json['warnings'] as List<dynamic>?) ?? const [])
+            if (warning is Map && warning['message'] is String && (warning['message'] as String).trim().isNotEmpty)
+              (warning['message'] as String).trim(),
+        ],
       );
 }
 
@@ -876,6 +968,18 @@ class PaymentEntry {
   /// Why a settled payment was later Voided, Reversed or Refunded.
   final String? exceptionReason;
 
+  /// What the row reads (standards round, ED-34): the server's
+  /// `displayStatus` — "Rejected" for a refused proof, which the database
+  /// stores as "Not Yet Available". Filters keep reading [status].
+  final String displayStatus;
+
+  /// The day the citizen said they paid, "YYYY-MM-DD" (owner, ED-25); null
+  /// for older payments and from an older server.
+  final String? paidOn;
+
+  /// The bank's own reference number on a bank transfer (owner, ED-30).
+  final String? bankReference;
+
   const PaymentEntry({
     required this.id,
     required this.referenceNumber,
@@ -887,7 +991,10 @@ class PaymentEntry {
     required this.officialReceiptNumber,
     required this.rejectionReason,
     this.exceptionReason,
-  });
+    String? displayStatus,
+    this.paidOn,
+    this.bankReference,
+  }) : displayStatus = displayStatus ?? (rejectionReason != null ? 'Rejected' : status);
 
   factory PaymentEntry.fromJson(Map<String, dynamic> json) => PaymentEntry(
         id: json['id'] as String,
@@ -900,6 +1007,16 @@ class PaymentEntry {
         officialReceiptNumber: json['officialReceiptNumber'] as String?,
         rejectionReason: json['rejectionReason'] as String?,
         exceptionReason: json['exceptionReason'] as String?,
+        // An older server sends no displayStatus: a rejection reason marks a rejected proof.
+        displayStatus: switch (json['displayStatus']) {
+          final String shown when shown.isNotEmpty => shown,
+          _ => null,
+        },
+        paidOn: json['paidOn'] as String?,
+        bankReference: switch (json['bankReference']) {
+          final String reference when reference.trim().isNotEmpty => reference.trim(),
+          _ => null,
+        },
       );
 }
 

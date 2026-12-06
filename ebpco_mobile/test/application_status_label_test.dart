@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ebpco_mobile/domain/models.dart';
+import 'package:ebpco_mobile/domain/status_map.dart';
 
 ApplicationSummary _app(String lifecycleStatus, String applicantStatus) => ApplicationSummary.fromJson({
       'id': 'a1',
@@ -33,7 +34,9 @@ void main() {
 
   test('every other status shows the server projection', () {
     expect(_app('Rejected', 'Rejected').statusLabel, 'Rejected');
-    expect(_app('Expired', 'Rejected').statusLabel, 'Rejected');
+    expect(_app('Expired', 'Expired').statusLabel, 'Expired');
+    expect(_app('Expired', 'Rejected').statusLabel, 'Expired', reason: 'an older server projected Expired as Rejected');
+    expect(_app('Expired', 'Expired').statusEntry, const StatusEntry('Expired', StatusColour.red));
     expect(_app('Under Evaluation', 'Under Review').statusLabel, 'Under Review');
   });
 }

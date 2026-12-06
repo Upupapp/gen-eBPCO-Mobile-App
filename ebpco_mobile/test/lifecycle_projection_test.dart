@@ -10,7 +10,7 @@ import 'package:ebpco_mobile/theme/app_status.dart';
 /// block: the app's own status model held to `test/contract/
 /// lifecycle-projection.json`, a verbatim copy of the server's NORMATIVE
 /// `apps/ebpco-api/test/contract/lifecycle-projection.json` (last copied at
-/// ebpco-api 1f98bc8, migration 070: Out for Delivery). When the server adds a
+/// eBPCOBackend ac49aa9, standards round 6 Dec 2026: Expired). When the server adds a
 /// status, copy the file again; this test then names what the app is missing.
 void main() {
   final contract = jsonDecode(File('test/contract/lifecycle-projection.json').readAsStringSync()) as Map<String, dynamic>;
@@ -35,7 +35,7 @@ void main() {
     }
   });
 
-  test('the seven applicant statuses are the app\'s own', () {
+  test('the eight applicant statuses are the app\'s own', () {
     final applicantStatuses = (contract['applicantStatuses'] as List<dynamic>).cast<String>().toSet();
     expect(ApplicantStatus.values.map((status) => status.label).toSet(), applicantStatuses);
   });

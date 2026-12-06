@@ -164,6 +164,26 @@ class LguService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets the place data as `GET /lgu` and `GET /lgu/barangays` would, so a
+  /// test runs against the sample LGU preset (San Jose, Batangas) without a
+  /// server. [reset] puts the neutral defaults back.
+  @visibleForTesting
+  void useForTest({
+    String? officialName,
+    String cityName = '',
+    String provinceName = '',
+    String postalCode = '',
+    List<String> barangays = const [],
+  }) {
+    _officialName = officialName;
+    _cityName = cityName;
+    _provinceName = provinceName;
+    _postalCode = postalCode;
+    _barangays = List.unmodifiable(barangays);
+    _loaded = true;
+    notifyListeners();
+  }
+
   /// `#1f4e8c` → Color, and anything else → null.
   ///
   /// Strict because this reaches the theme: a half-parsed colour is a screen

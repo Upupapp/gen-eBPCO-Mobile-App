@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../domain/status_map.dart';
 import 'app_colors.dart';
 
 /// eBPCO's own status vocabulary — ported field-for-field from the web
@@ -76,7 +77,7 @@ extension LifecycleStatusX on LifecycleStatus {
         LifecycleStatus.received => 'Your application has been received and is queued for review.',
         LifecycleStatus.documentVerification => 'Your submitted documents are being checked for completeness.',
         LifecycleStatus.underEvaluation => 'Your application is under technical evaluation by the reviewing office.',
-        LifecycleStatus.revisionRequired => 'Please review the remarks on your application and resubmit the requested items.',
+        LifecycleStatus.revisionRequired => 'The office returned your application. Read what they need below, fix it, then tap Send Back to the Office.',
         LifecycleStatus.assessed => 'An Order of Payment has been issued. Please view your assessment and proceed to payment.',
         LifecycleStatus.paymentSubmitted => 'Your payment has been submitted and is awaiting verification.',
         LifecycleStatus.paymentUnderVerification => 'Your payment is being verified by the collecting office.',
@@ -149,6 +150,10 @@ enum ApplicantStatus {
   approved,
   readyForRelease,
   rejected,
+  // Standards round (6 Dec 2026, EV-01): an application that lapsed (an
+  // unpaid order, an unanswered revision) is Expired, not Rejected — nobody
+  // turned it down.
+  expired,
 }
 
 extension ApplicantStatusX on ApplicantStatus {
@@ -160,6 +165,7 @@ extension ApplicantStatusX on ApplicantStatus {
         ApplicantStatus.approved => 'Approved',
         ApplicantStatus.readyForRelease => 'Ready for Release',
         ApplicantStatus.rejected => 'Rejected',
+        ApplicantStatus.expired => 'Expired',
       };
 
   static ApplicantStatus fromLabel(String label) {
@@ -189,7 +195,7 @@ extension ApplicantStatusX on ApplicantStatus {
         LifecycleStatus.completed => ApplicantStatus.readyForRelease,
         LifecycleStatus.rejected => ApplicantStatus.rejected,
         LifecycleStatus.cancelled => ApplicantStatus.rejected,
-        LifecycleStatus.expired => ApplicantStatus.rejected,
+        LifecycleStatus.expired => ApplicantStatus.expired,
       };
 }
 
@@ -212,29 +218,44 @@ class StatusStyle {
   const StatusStyle(this.background, this.foreground);
 }
 
-/// Colors resolved from the web portals' own badge classes
-/// (`shared/ui/status-pill.component.ts`'s `APPLICANT_STATUS_CLASS`,
-/// resolved against `styles.scss`'s `.badge-*` rules) — keyed by the exact
-/// label text shown, the same way the web component keys it, so
-/// "Cancelled" gets its own entry rather than inheriting Rejected's red.
-final Map<String, StatusStyle> _statusStyleByLabel = {
-  'Draft': const StatusStyle(AppColors.gray100, AppColors.gray700),
-  'Submitted': const StatusStyle(AppColors.info100, AppColors.infoText),
-  'Under Review': const StatusStyle(AppColors.primary100, AppColors.primary700),
-  'Payment Verification': const StatusStyle(AppColors.warning100, AppColors.warningText),
-  'Approved': const StatusStyle(AppColors.success100, AppColors.successText),
-  'Ready for Release': const StatusStyle(AppColors.success100, AppColors.successText),
-  // On its way by courier (ebpco-api 070): moving, not yet in hand — the
-  // portal's badge-blue, as Submitted.
-  'Out for Delivery': const StatusStyle(AppColors.info100, AppColors.infoText),
-  'Released': const StatusStyle(AppColors.success100, AppColors.successText),
-  'Completed': const StatusStyle(AppColors.success100, AppColors.successText),
-  'Payment Verified': const StatusStyle(AppColors.success100, AppColors.successText),
-  'Accepted': const StatusStyle(AppColors.success100, AppColors.successText),
-  'Revision Required': const StatusStyle(AppColors.warning100, AppColors.warningText),
-  'Awaiting Payment': const StatusStyle(AppColors.warning100, AppColors.warningText),
-  'Rejected': const StatusStyle(AppColors.danger100, AppColors.dangerText),
-  'Cancelled': const StatusStyle(AppColors.gray100, AppColors.gray700),
-};
+/// The app's palette for the status map's five colour names (standards
+/// round, 6 Dec 2026, EV-08): the colours are the server's, the shades this
+/// app's. "Under Review" was red-pink here, so it read as an error.
+StatusStyle statusStyleOf(StatusColour colour) => switch (colour) {
+      StatusColour.grey => const StatusStyle(AppColors.gray100, AppColors.gray700),
+      StatusColour.blue => const StatusStyle(AppColors.info100, AppColors.infoText),
+      StatusColour.amber => const StatusStyle(AppColors.warning100, AppColors.warningText),
+      StatusColour.green => const StatusStyle(AppColors.success100, AppColors.successText),
+      StatusColour.red => const StatusStyle(AppColors.danger100, AppColors.dangerText),
+    };
 
-StatusStyle statusStyleForLabel(String label) => _statusStyleByLabel[label] ?? const StatusStyle(AppColors.gray100, AppColors.gray700);
+/// What an application's pill reads, and its colour, from the one status map:
+/// the words are the citizen portal's [statusLabel] (the server's
+/// `applicantStatus`, said more exactly where the coarse word would mislead),
+/// the colour is the map's for the raw lifecycle status (Revision Required and
+/// Awaiting Payment amber: waiting on the citizen), else for the applicant
+/// status.
+StatusEntry applicationStatusEntry({required String lifecycleStatus, required String applicantStatus, required String label}) {
+  final map = StatusMap.instance;
+  final colour = map.knows(StatusFamily.application, lifecycleStatus)
+      ? map.entry(StatusFamily.application, lifecycleStatus).colour
+      : map.entry(StatusFamily.applicantStatus, applicantStatus).colour;
+  return StatusEntry(label, colour);
+}
+
+/// A document's review verdict (documents.review_status). The status map has
+/// no family for it yet (its `document` family is the upload scan), so these
+/// few colours stay here until the server adds one; a verdict the map does
+/// know (Rejected, Revision Required, Expired) takes the map's colour.
+StatusEntry documentReviewEntry(String reviewStatus) {
+  final map = StatusMap.instance;
+  for (final family in const ['documentReview', StatusFamily.application]) {
+    if (map.knows(family, reviewStatus)) return StatusEntry(reviewStatus, map.entry(family, reviewStatus).colour);
+  }
+  return StatusEntry(reviewStatus, switch (reviewStatus) {
+    'Accepted' => StatusColour.green,
+    'Uploaded' || 'Under Review' => StatusColour.blue,
+    'Missing' => StatusColour.amber,
+    _ => StatusColour.grey,
+  });
+}

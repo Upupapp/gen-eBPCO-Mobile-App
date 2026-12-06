@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/status_map.dart';
+import '../theme/app_colors.dart';
 import '../theme/soft_widget.dart';
 import 'nav/soft_nav_motion.dart';
 
 /// Chrome ported from the design reference's `widgets/soft_chrome.dart`,
 /// recolored to eBPCO red. Shapes, sizes and motion are the reference's.
 
-enum SoftStatusTone { neutral, pending, verified, danger }
+enum SoftStatusTone { neutral, pending, verified, danger, info }
+
+/// The tone of a status map colour (standards round, 6 Dec 2026): the
+/// server's colour, this design's shades.
+SoftStatusTone softToneOf(StatusColour colour) => switch (colour) {
+      StatusColour.grey => SoftStatusTone.neutral,
+      StatusColour.blue => SoftStatusTone.info,
+      StatusColour.amber => SoftStatusTone.pending,
+      StatusColour.green => SoftStatusTone.verified,
+      StatusColour.red => SoftStatusTone.danger,
+    };
 
 /// 28px status pill with a leading dot.
 class SoftStatusPill extends StatelessWidget {
@@ -16,6 +28,11 @@ class SoftStatusPill extends StatelessWidget {
 
   const SoftStatusPill({super.key, required this.label, required this.tone});
 
+  /// A status in the status map's words and colour.
+  SoftStatusPill.entry(StatusEntry entry, {super.key})
+      : label = entry.label,
+        tone = softToneOf(entry.colour);
+
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (tone) {
@@ -23,6 +40,7 @@ class SoftStatusPill extends StatelessWidget {
       SoftStatusTone.pending => (SoftColors.pendingCream, SoftColors.pendingInk),
       SoftStatusTone.verified => (SoftColors.verifiedSoft, SoftColors.verifiedInk),
       SoftStatusTone.danger => (SoftColors.dangerSoft, SoftColors.danger),
+      SoftStatusTone.info => (AppColors.info100, AppColors.infoText),
     };
     return Container(
       constraints: const BoxConstraints(minHeight: 28),

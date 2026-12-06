@@ -68,6 +68,9 @@ class CitizenApi {
     required String firstName,
     String? middleName,
     required String lastName,
+    // Jr., Sr., II, III, IV or V (standards round, 6 Dec 2026); sent only when
+    // chosen, as an older server refuses the field.
+    String? suffix,
     required String dateOfBirth,
     required String sex,
     required String civilStatus,
@@ -88,6 +91,7 @@ class CitizenApi {
         'firstName': firstName,
         if (middleName != null && middleName.isNotEmpty) 'middleName': middleName,
         'lastName': lastName,
+        'suffix': ?suffix,
         'dateOfBirth': dateOfBirth,
         'sex': sex,
         'civilStatus': civilStatus,
@@ -435,6 +439,9 @@ class CitizenApi {
     required String paidOn,
     required int amountCentavos,
     String? proofDocumentId,
+    // The bank's own reference on a bank transfer (owner, ED-30); only sent
+    // when given, as an older server refuses the field.
+    String? bankReference,
   }) async {
     final body = await _client.post<Map<String, dynamic>>(
       '/applications/$applicationId/payments',
@@ -445,6 +452,7 @@ class CitizenApi {
         'paidOn': paidOn,
         'amountCentavos': amountCentavos,
         'proofDocumentId': ?proofDocumentId,
+        'bankReference': ?bankReference,
       },
     );
     return (
@@ -477,7 +485,11 @@ class CitizenApi {
     return (body['data'] as List<dynamic>).map((e) => Business.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<Business> registerBusiness({
+  /// A 409 when the registration number is already on record (compared by
+  /// letters and digits, standards round): its detail says what to do. The
+  /// answer's `warnings` (the same owner already has a business of that
+  /// name) are shown, never blocking.
+  Future<BusinessSaved> registerBusiness({
     required String name,
     required String category,
     required String street,
@@ -487,7 +499,7 @@ class CitizenApi {
     required String registrationNumber,
     required String dateRegistered,
   }) async =>
-      Business.fromJson(await _client.post<Map<String, dynamic>>('/businesses', body: {
+      BusinessSaved.fromJson(await _client.post<Map<String, dynamic>>('/businesses', body: {
         'name': name,
         'category': category,
         'street': street,
@@ -498,7 +510,7 @@ class CitizenApi {
         'dateRegistered': dateRegistered,
       }));
 
-  Future<Business> updateBusiness({
+  Future<BusinessSaved> updateBusiness({
     required String businessId,
     required String name,
     required String category,
@@ -511,7 +523,7 @@ class CitizenApi {
     String? registrationNumber,
     String? dateRegistered,
   }) async =>
-      Business.fromJson(await _client.patch<Map<String, dynamic>>('/businesses/$businessId', body: {
+      BusinessSaved.fromJson(await _client.patch<Map<String, dynamic>>('/businesses/$businessId', body: {
         'name': name,
         'category': category,
         'street': street,

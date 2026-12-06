@@ -99,7 +99,8 @@ Map<String, dynamic> applicationForm({
       if (key != 'propertyOwner' && !occupancyKeys.contains(key)) key: value,
     'applyingAs': applyingAs,
     'scopeOfWork': text(scopeOfWork),
-    'professionalName': text(professionalName),
+    // One box, cleaned like every name (ED-06): trimmed, inner spaces collapsed, case as typed.
+    'professionalName': text(professionalName.replaceAll(RegExp(r'\s+'), ' ')),
     'prcNumber': text(prcNumber),
     ...?occupancy,
   };

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models.dart';
+import '../../domain/property_address.dart';
+import '../../domain/status_map.dart';
 import '../../services/businesses_service.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/before_ebpco_badge.dart';
@@ -48,7 +50,7 @@ class _BusinessListScreenState extends State<BusinessListScreen> {
                       SoftEmptyCard(businesses.error!),
                       const SizedBox(height: 16),
                       SoftPillButton(
-                        label: 'Try again',
+                        label: 'Try Again',
                         kind: SoftPillKind.outline,
                         icon: Icons.refresh_rounded,
                         onPressed: () => context.read<BusinessesService>().refresh(),
@@ -96,13 +98,13 @@ class _BusinessRow extends StatelessWidget {
               children: [
                 Text(business.name, style: SoftType.tileTitle.copyWith(fontSize: 16)),
                 const SizedBox(height: 2),
-                Text('${business.category} · ${business.barangay}', style: SoftType.tileSub),
+                Text('${business.category} · ${barangayLabel(business.barangay)}', style: SoftType.tileSub),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    SoftStatusPill(label: business.status, tone: business.isActive ? SoftStatusTone.verified : SoftStatusTone.neutral),
+                    SoftStatusPill.entry(StatusMap.instance.entry(StatusFamily.business, business.status)),
                     // In the Municipality's registry before eBPCO, matched to this account (ebpco-api 069).
                     if (business.importedBeforeEbpco) const BeforeEbpcoBadge(business: true),
                   ],

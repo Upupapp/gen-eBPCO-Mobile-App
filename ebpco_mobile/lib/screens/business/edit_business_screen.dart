@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/business_categories.dart';
+import '../../domain/dates.dart';
+import '../../domain/display.dart';
 import '../../domain/lgu_place.dart';
 import '../../domain/models.dart';
 import '../../domain/registration_number.dart';
@@ -45,9 +47,7 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
     _name = TextEditingController(text: widget.business.name);
     _street = TextEditingController(text: widget.business.street);
     _registrationNumber = TextEditingController(text: widget.business.registrationNumber);
-    _dateRegistered = widget.business.dateRegistered.length >= 10
-        ? widget.business.dateRegistered.substring(0, 10)
-        : widget.business.dateRegistered;
+    _dateRegistered = manilaDayOf(widget.business.dateRegistered) ?? widget.business.dateRegistered;
     _category = widget.business.category;
     _barangay = widget.business.barangay;
   }
@@ -68,7 +68,7 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
     final locked = registrationLockedBy(context.read<ApplicationsService>().applications, widget.business.id);
     final registrationChanged = !locked &&
         (_registrationNumber.text.trim() != widget.business.registrationNumber ||
-            _dateRegistered != widget.business.dateRegistered.substring(0, widget.business.dateRegistered.length.clamp(0, 10)));
+            _dateRegistered != (manilaDayOf(widget.business.dateRegistered) ?? widget.business.dateRegistered));
     if (registrationChanged) {
       if (registrationNumberProblem(_registrationNumber.text) case final problem?) {
         setState(() => _error = problem);
@@ -80,7 +80,7 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
       _error = null;
     });
     try {
-      await CitizenApi.instance.updateBusiness(
+      final saved = await CitizenApi.instance.updateBusiness(
         businessId: widget.business.id,
         name: _name.text.trim(),
         category: _category,
@@ -102,9 +102,11 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
           .applications
           .where((a) => a.businessId == widget.business.id && !closed.contains(a.lifecycleStatus))
           .length;
-      ScaffoldMessenger.of(context).showSnackBar(messageBar(openApplications > 0
-            ? 'Business details updated. Applications already filed are unchanged.'
-            : 'Business details updated.'));
+      // A same-name warning is said, not blocking (ED-08).
+      ScaffoldMessenger.of(context).showSnackBar(messageBar([
+        openApplications > 0 ? 'Business details updated. Applications already filed are unchanged.' : 'Business details updated.',
+        ...saved.warnings,
+      ].join(' ')));
       Navigator.of(context).pop();
     } on ApiError catch (e) {
       setState(() => _error = e.citizenMessage);
@@ -123,19 +125,20 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SoftFieldLabel('Business Name'),
+            const SoftFieldLabel('Business name'),
             TextField(controller: _name, style: SoftType.field),
             const SizedBox(height: 16),
             const SoftFieldLabel('Category'),
             DropdownButtonFormField<String>(
-              initialValue: businessCategories.contains(_category) ? _category : businessCategories.first,
+              // A stored category no longer on the list is shown as stored, which is what is sent (ED-18).
+              initialValue: _category,
               isExpanded: true,
               borderRadius: BorderRadius.circular(SoftRadius.md),
-              items: businessCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+              items: {...businessCategories, _category}.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('Street Address'),
+            const SoftFieldLabel('Street address'),
             TextField(controller: _street, style: SoftType.field),
             const SizedBox(height: 16),
             const SoftFieldLabel('Barangay'),
@@ -148,9 +151,9 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
             ),
             const SizedBox(height: 16),
             if (locked) ...[
-              const SoftFieldLabel('DTI / SEC / CDA Registration'),
+              const SoftFieldLabel('DTI / SEC / CDA registration'),
               Text(
-                '${widget.business.registrationNumber} · registered ${_dateRegistered.isEmpty ? 'date not on file' : _dateRegistered}',
+                '${orDash(widget.business.registrationNumber)} · registered ${_dateRegistered.isEmpty ? emptyValue : formatDate(_dateRegistered)}',
                 style: SoftType.cellValue,
               ),
               const SizedBox(height: 6),
@@ -160,21 +163,23 @@ class _EditBusinessScreenState extends State<EditBusinessScreen> {
                 style: SoftType.body.copyWith(color: SoftColors.muted),
               ),
             ] else ...[
-              const SoftFieldLabel('DTI / SEC / CDA Registration Number'),
+              const SoftFieldLabel('DTI / SEC / CDA registration number'),
               TextField(controller: _registrationNumber, style: SoftType.field),
               const SizedBox(height: 16),
-              const SoftFieldLabel('Date Registered'),
+              const SoftFieldLabel('Date registered'),
               SoftPickerField(
-                value: _dateRegistered.isEmpty ? null : _dateRegistered,
+                value: _dateRegistered.isEmpty ? null : formatDate(_dateRegistered),
                 placeholder: 'Select date',
                 onTap: () async {
+                  // Today is the Manila day, as the server counts it.
+                  final today = manilaTodayDate();
                   final picked = await showDatePicker(
                     context: context,
-                    initialDate: DateTime.tryParse(_dateRegistered) ?? DateTime.now(),
+                    initialDate: pickerDayOf(_dateRegistered) ?? today,
                     firstDate: DateTime(1980),
-                    lastDate: DateTime.now(),
+                    lastDate: today,
                   );
-                  if (picked != null) setState(() => _dateRegistered = picked.toIso8601String().substring(0, 10));
+                  if (picked != null) setState(() => _dateRegistered = isoDay(picked));
                 },
               ),
               const SizedBox(height: 6),

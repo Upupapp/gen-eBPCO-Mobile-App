@@ -5,24 +5,29 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/account_verification.dart';
 import '../../domain/applying_as.dart';
+import '../../domain/dates.dart';
+import '../../domain/lgu_place.dart';
 import '../../domain/models.dart';
 import '../../domain/draft_resume.dart';
 import '../../domain/occupancy.dart';
 import '../../domain/permit_delivery.dart';
 import '../../domain/permit_forms.dart';
+import '../../domain/property_address.dart';
+import '../../domain/status_map.dart';
 import '../../domain/upload_file.dart';
 import '../../domain/who_may_apply.dart';
 import '../../services/applications_service.dart';
 import '../../services/businesses_service.dart';
 import '../../services/earlier_records_service.dart';
+import '../../services/lgu_service.dart';
 import '../../services/session_service.dart';
+import '../../services/status_map_loader.dart';
 import '../../services/upload_limits.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/soft_widget.dart';
@@ -159,7 +164,11 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
 
   static const _paperProofCode = 'prior-permit-proof';
 
+  /// The site's street / purok; [_siteBarangay] its barangay from the list
+  /// (standards round, ED-12: the site address was one free-text box, so the
+  /// office's barangay filter missed it).
   final _projectAddress = TextEditingController();
+  String? _siteBarangay;
   final _scopeOfWork = TextEditingController();
   final _professionalName = TextEditingController();
   final _prcNumber = TextEditingController();
@@ -218,6 +227,8 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
     super.initState();
     _applications = context.read<ApplicationsService>();
     _permitType = widget.permitType ?? '';
+    // Whether the server takes the site's barangay and street (the status map says).
+    StatusMapLoader.instance.ensure();
     final session = context.read<SessionService>();
     _delivery = DeliveryChoiceController(address: addressFromProfile(session.profile));
     if (!_isResuming) {
@@ -319,7 +330,9 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
         // Already accepted by the server when the draft was saved.
         _verifiedPermit = RenewalCheck(valid: true, permitNumber: app.renewsPermitNumber);
       }
-      _projectAddress.text = app.location ?? '';
+      final site = siteOf(location: app.location, siteBarangay: app.siteBarangay, siteStreet: app.siteStreet);
+      _projectAddress.text = site.street;
+      _siteBarangay = site.barangay;
       _scopeOfWork.text = app.form['scopeOfWork'] as String? ?? '';
       _professionalName.text = app.form['professionalName'] as String? ?? '';
       _prcNumber.text = app.form['prcNumber'] as String? ?? '';
@@ -343,7 +356,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
             _occupancyProblem == null &&
             (_isResidential || business.isEmpty || business.first.isActive) &&
             (!_needsPermitReference || app.renewsPermitNumber != null || app.priorPermitClaim != null),
-        detailsDone: _projectAddress.text.trim().isNotEmpty && _scopeOfWork.text.trim().isNotEmpty,
+        detailsDone: _siteComplete && _scopeOfWork.text.trim().isNotEmpty,
         documentsDone: _requiredDocumentsComplete,
       ));
       unawaited(_loadDelivery());
@@ -500,6 +513,21 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
   /// Which of the two reference fields to send, and with what. On a draft
   /// save an unchecked number is left out rather than saved, since the
   /// server refuses one that doesn't match — the draft may name none yet.
+  /// The site is complete: a barangay from the list and a street or purok.
+  bool get _siteComplete => _siteBarangay != null && _projectAddress.text.trim().isNotEmpty;
+
+  /// The site as it is saved (ED-12): the one-line `location` built the
+  /// server's way, plus `siteBarangay` and `siteStreet` for a server that
+  /// takes them (an older one refuses unknown fields; the status map says).
+  Map<String, dynamic> _siteFields() {
+    final barangay = _siteBarangay!;
+    final street = _projectAddress.text.trim();
+    return {
+      'location': siteLocation(street, barangay),
+      if (StatusMap.instance.fromServer) ...{'siteBarangay': barangay, 'siteStreet': street},
+    };
+  }
+
   Map<String, String?> _referenceFields() {
     if (!_needsPermitReference) return {'renewsPermitNumber': null, 'priorPermitClaim': null};
     final typed = _permitNumber.text.trim();
@@ -597,10 +625,9 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
   }
 
   Future<void> _toStep3() async {
-    if (_projectAddress.text.trim().isEmpty ||
-        _scopeOfWork.text.trim().isEmpty) {
+    if (!_siteComplete || _scopeOfWork.text.trim().isEmpty) {
       setState(
-        () => _error = 'Please complete the project / property address and scope of work.',
+        () => _error = 'Please choose the barangay, give the street or purok, and describe the scope of work.',
       );
       return;
     }
@@ -616,7 +643,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
     });
     try {
       await _api.updateDraft(_draftId!, {
-        'location': _projectAddress.text.trim(),
+        ..._siteFields(),
         'form': _form(),
       });
       if (!mounted) return;
@@ -831,8 +858,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
           });
         } else if (_step == 2) {
           await _api.updateDraft(_draftId!, {
-            if (_projectAddress.text.trim().isNotEmpty)
-              'location': _projectAddress.text.trim(),
+            if (_siteBarangay != null) ..._siteFields(),
             'form': _form(),
           });
         } else {
@@ -1029,7 +1055,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
       children: [
         Text('Applicant & type', style: SoftType.h1.copyWith(fontSize: 24)),
         const SizedBox(height: 18),
-        _label('Permit Type'),
+        _label('Permit type'),
         SoftCard(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -1119,7 +1145,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
         ),
         if (_needsPermitReference) ...[
           const SizedBox(height: 18),
-          _label(_paperPermit ? 'Paper Permit Number' : 'Existing Permit Number'),
+          _label(_paperPermit ? 'Paper permit number' : 'Existing permit number'),
           TextField(
             controller: _permitNumber,
             style: SoftType.field,
@@ -1259,7 +1285,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
             ),
             const SizedBox(height: 10),
             SoftPillButton(
-              label: 'Try again',
+              label: 'Try Again',
               kind: SoftPillKind.outline,
               icon: Icons.refresh_rounded,
               onPressed: () => context.read<BusinessesService>().refresh(),
@@ -1364,11 +1390,12 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
   }
 
   Widget _verifiedPermitLine(RenewalCheck permit) {
-    final issued = permit.issuedDate == null ? null : DateTime.tryParse(permit.issuedDate!);
+    // The Manila day it was issued: `issuedOn`, else the instant's day in Manila.
+    final issued = permit.issuedOn ?? permit.issuedDate;
     final parts = [
       permit.permitType,
       permit.businessName,
-      if (issued != null) 'issued ${DateFormat('MMM d, y').format(issued.toLocal())}',
+      if (issued != null && DateTime.tryParse(issued) != null) 'issued ${formatDate(issued)}',
     ].whereType<String>().join(' · ');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1391,14 +1418,49 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
       children: [
         Text('Project details', style: SoftType.h1.copyWith(fontSize: 24)),
         const SizedBox(height: 18),
-        _label('Project / Property Address'),
-        TextField(
-          controller: _projectAddress,
-          style: SoftType.field,
-          decoration: const InputDecoration(hintText: 'Street, Barangay, City'),
+        // The site's barangay from this LGU's list (GET /lgu/barangays), and
+        // its street or purok (ED-12). Rebuilt when the list arrives; a saved
+        // barangay the list does not hold yet stays chosen.
+        _label('Barangay of the project / property'),
+        ListenableBuilder(
+          listenable: LguService.instance,
+          builder: (context, _) => DropdownButtonFormField<String>(
+            key: const ValueKey('site-barangay'),
+            initialValue: _siteBarangay,
+            hint: const Text('Select barangay'),
+            isExpanded: true,
+            menuMaxHeight: 360,
+            borderRadius: BorderRadius.circular(SoftRadius.md),
+            items: [
+              for (final b in lguBarangays) DropdownMenuItem(value: b, child: Text(b)),
+              if (_siteBarangay case final saved? when !lguBarangays.contains(saved))
+                DropdownMenuItem(value: saved, child: Text(saved)),
+            ],
+            onChanged: (v) => setState(() => _siteBarangay = v),
+          ),
         ),
         const SizedBox(height: 16),
-        _label('Scope of Work / Purpose'),
+        _label('Street / purok'),
+        TextField(
+          key: const ValueKey('site-street'),
+          controller: _projectAddress,
+          style: SoftType.field,
+          decoration: const InputDecoration(hintText: 'House no., street, purok or sitio'),
+        ),
+        // This LGU's town and province (GET /lgu), once known.
+        ListenableBuilder(
+          listenable: LguService.instance,
+          builder: (context, _) {
+            final town = addressLine([lguCity, lguProvince]);
+            if (town.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(town, style: SoftType.cellLabel),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        _label('Scope of work / purpose'),
         TextField(
           controller: _scopeOfWork,
           maxLines: 3,
@@ -1422,7 +1484,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _label('Professional in Charge (optional)'),
+        _label('Professional in charge (optional)'),
         TextField(
           controller: _professionalName,
           style: SoftType.field,
@@ -1431,7 +1493,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _label('PRC License No. (optional)'),
+        _label('PRC license no. (optional)'),
         TextField(
           controller: _prcNumber,
           style: SoftType.field,
@@ -1632,17 +1694,17 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
                 child: TextButton(onPressed: () => _goTo(1), child: const Text('Edit')),
               ),
               const Divider(height: 1, color: SoftColors.line),
-              row('Project / Property Address', _projectAddress.text),
+              row('Project / property address', _siteBarangay == null ? _projectAddress.text.trim() : siteLocation(_projectAddress.text, _siteBarangay!)),
               const Divider(height: 1, color: SoftColors.line),
-              row('Scope of Work', _scopeOfWork.text),
+              row('Scope of work', _scopeOfWork.text),
               const Divider(height: 1, color: SoftColors.line),
               // Everything typed in the Details step, as it will be filed (QA TC-22).
-              row('Professional in Charge', _professionalName.text.trim().isEmpty ? 'None given' : _professionalName.text.trim()),
+              row('Professional in charge', _professionalName.text.trim().isEmpty ? 'None given' : _professionalName.text.trim()),
               const Divider(height: 1, color: SoftColors.line),
-              row('PRC License No.', _prcNumber.text.trim().isEmpty ? 'None given' : _prcNumber.text.trim()),
+              row('PRC license no.', _prcNumber.text.trim().isEmpty ? 'None given' : _prcNumber.text.trim()),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: () => _goTo(2), child: const Text('Edit details')),
+                child: TextButton(onPressed: () => _goTo(2), child: const Text('Edit Details')),
               ),
               const Divider(height: 1, color: SoftColors.line),
               // Required documents only, as the Documents step counts them; any
@@ -1768,7 +1830,7 @@ class _ApplicationWizardScreenState extends State<ApplicationWizardScreen> {
             if (!(verification?.isPending ?? true)) ...[
               const SizedBox(height: 12),
               SoftPillButton(
-                label: rejected ? 'Upload again' : 'Verify my account',
+                label: rejected ? 'Upload Again' : 'Verify My Account',
                 kind: SoftPillKind.outline,
                 icon: Icons.badge_outlined,
                 onPressed: () => Navigator.of(context).push(

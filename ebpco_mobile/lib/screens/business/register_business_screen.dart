@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
 import '../../domain/business_categories.dart';
+import '../../domain/dates.dart';
 import '../../domain/lgu_place.dart';
 import '../../domain/registration_number.dart';
 import '../../services/businesses_service.dart';
@@ -53,7 +54,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
       _error = null;
     });
     try {
-      await CitizenApi.instance.registerBusiness(
+      final saved = await CitizenApi.instance.registerBusiness(
         name: _name.text.trim(),
         category: _category,
         street: _street.text.trim(),
@@ -61,12 +62,15 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
         city: lguCity,
         province: lguProvince,
         registrationNumber: _registrationNumber.text.trim(),
-        dateRegistered: _dateRegistered!.toIso8601String().substring(0, 10),
+        dateRegistered: isoDay(_dateRegistered!),
       );
       if (!mounted) return;
       await context.read<BusinessesService>().refresh();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(messageBar('${_name.text.trim()} registered with the Municipality.'));
+      // A same-name warning is said, not blocking (ED-08).
+      ScaffoldMessenger.of(context).showSnackBar(messageBar(
+        ['${saved.business.name} registered with the Municipality.', ...saved.warnings].join(' '),
+      ));
       Navigator.of(context).pop();
     } on ApiError catch (e) {
       setState(() => _error = e.citizenMessage);
@@ -84,7 +88,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SoftFieldLabel('Business Name'),
+            const SoftFieldLabel('Business name'),
             TextField(controller: _name, style: SoftType.field),
             const SizedBox(height: 16),
             const SoftFieldLabel('Category'),
@@ -96,7 +100,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               onChanged: (v) => setState(() => _category = v ?? _category),
             ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('Street Address'),
+            const SoftFieldLabel('Street address'),
             TextField(controller: _street, style: SoftType.field),
             const SizedBox(height: 16),
             const SoftFieldLabel('Barangay'),
@@ -115,7 +119,7 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SoftFieldLabel('City / Municipality'),
+                      const SoftFieldLabel('City / municipality'),
                       TextField(controller: TextEditingController(text: lguCity), enabled: false, style: SoftType.field),
                     ],
                   ),
@@ -133,21 +137,21 @@ class _RegisterBusinessScreenState extends State<RegisterBusinessScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('DTI / SEC / CDA Registration Number'),
+            const SoftFieldLabel('DTI / SEC / CDA registration number'),
             TextField(
               controller: _registrationNumber,
               style: SoftType.field,
               decoration: const InputDecoration(hintText: 'As printed on the certificate'),
             ),
             const SizedBox(height: 16),
-            const SoftFieldLabel('Date Registered'),
+            const SoftFieldLabel('Date registered'),
             SoftPickerField(
-              value: _dateRegistered == null
-                  ? null
-                  : '${_dateRegistered!.year}-${_dateRegistered!.month.toString().padLeft(2, '0')}-${_dateRegistered!.day.toString().padLeft(2, '0')}',
+              value: _dateRegistered == null ? null : formatDate(isoDay(_dateRegistered!)),
               placeholder: 'Select date',
               onTap: () async {
-                final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(1980), lastDate: DateTime.now());
+                // Today is the Manila day, as the server counts it.
+                final today = manilaTodayDate();
+                final picked = await showDatePicker(context: context, initialDate: _dateRegistered ?? today, firstDate: DateTime(1980), lastDate: today);
                 if (picked != null) setState(() => _dateRegistered = picked);
               },
             ),

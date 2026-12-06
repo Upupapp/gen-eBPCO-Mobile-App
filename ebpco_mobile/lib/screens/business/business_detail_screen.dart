@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/citizen_api.dart';
 import '../../core/api/problem.dart';
+import '../../domain/dates.dart';
+import '../../domain/display.dart';
 import '../../domain/models.dart';
+import '../../domain/property_address.dart';
+import '../../domain/status_map.dart';
 import '../../services/businesses_service.dart';
 import '../../theme/soft_widget.dart';
 import '../../widgets/before_ebpco_badge.dart';
@@ -96,7 +100,7 @@ class _BusinessDetailScreenState extends State<BusinessDetailScreen> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              SoftStatusPill(label: business.status, tone: business.isActive ? SoftStatusTone.verified : SoftStatusTone.neutral),
+              SoftStatusPill.entry(StatusMap.instance.entry(StatusFamily.business, business.status)),
               // Registered in the Municipality's registry before eBPCO (ebpco-api 069).
               if (business.importedBeforeEbpco) const BeforeEbpcoBadge(business: true),
             ],
@@ -107,11 +111,17 @@ class _BusinessDetailScreenState extends State<BusinessDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Row('Address', '${business.street}, ${business.barangay}, ${business.city}, ${business.province}'),
+                // One address helper, blanks skipped (ED-14); "Brgy." on screen (EV-19).
+                _Row('Address', orDash(addressText(
+                  street: business.street,
+                  barangay: business.barangay,
+                  city: business.city,
+                  province: business.province,
+                ))),
                 const Divider(height: 1, color: SoftColors.line),
-                _Row('DTI/SEC No.', business.registrationNumber),
+                _Row('DTI/SEC no.', orDash(business.registrationNumber)),
                 const Divider(height: 1, color: SoftColors.line),
-                _Row('Date Registered', business.dateRegistered.substring(0, 10)),
+                _Row('Date registered', formatDate(business.dateRegistered)),
               ],
             ),
           ),
@@ -121,7 +131,7 @@ class _BusinessDetailScreenState extends State<BusinessDetailScreen> {
           // is told why it cannot.
           SoftPillButton(
             key: const ValueKey('business-apply'),
-            label: 'Apply for a permit',
+            label: 'Apply for a Permit',
             icon: Icons.note_add_outlined,
             onPressed: () => _applyForPermit(business),
           ),
